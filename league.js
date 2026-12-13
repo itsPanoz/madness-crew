@@ -179,7 +179,7 @@ function renderH2H() {
     .sort((a, b) => b.at - a.at).slice(0, 8);
   const pl = (r, p) => { const x = r.results.find(y => y.player_id === p.id); return x.dnf ? "DNF" : ordinal(x.place); };
   const tot = h.w + h.l;
-  el.innerHTML = `<div class="h2h"><div><select id="h2h-a" aria-label="First driver">${opts(A.id)}</select><div class="h2h-n">${h.w}</div><div class="mini">wins</div></div>` +
+  el.innerHTML = `<div class="hth"><div><select id="h2h-a" aria-label="First driver">${opts(A.id)}</select><div class="h2h-n">${h.w}</div><div class="mini">wins</div></div>` +
     `<div class="mini h2h-vs">vs<br>${h.races} ${h.races === 1 ? "race" : "races"}</div>` +
     `<div><select id="h2h-b" aria-label="Second driver">${opts(B.id)}</select><div class="h2h-n r">${h.l}</div><div class="mini">wins</div></div></div>` +
     (tot ? `<div class="h2h-bar" role="img" aria-label="${esc(A.name)} ${h.w}, ${esc(B.name)} ${h.l}"><i style="width:${100 * h.w / tot}%"></i><b style="width:${100 * h.l / tot}%"></b></div>` : "") +
