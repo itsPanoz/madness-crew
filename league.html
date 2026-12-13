@@ -21,8 +21,9 @@
     <nav aria-label="Sections">
       <a href="index.html" class="other">Speedruns</a>
       <a href="driver.html" class="other">Drivers</a>
-      <a href="#ladder">Ladder</a><a href="#tournaments">Tournaments</a><a href="#seasons">Seasons</a><a href="#races">Races</a><a href="#records">Records</a><a href="#ranks">Ranks</a>
+      <a href="#how">How it works</a><a href="#ladder">Ladder</a><a href="#tournaments">Tournaments</a><a href="#seasons">Seasons</a><a href="#races">Races</a><a href="#records">Records</a><a href="#ranks">Ranks</a>
     </nav>
+    <div class="finder"><input id="find-driver" list="find-names" placeholder="Find a driver" aria-label="Find a driver" autocomplete="off"><datalist id="find-names"></datalist></div>
     <div class="account" id="account"></div>
   </div>
 </header>
@@ -33,10 +34,34 @@
 
   <section id="me" hidden></section>
 
+  <section id="how">
+    <div class="sec-head"><h2>How the League works</h2><button type="button" class="btn ghost small" id="how-hide" data-act="how-hide" aria-expanded="true">Hide</button></div>
+    <div class="card how-body" id="how-body">
+      <ol class="how-steps">
+        <li><b>Sign in with Discord</b> (top right), then pick your driver name, or claim the one you already have from past races.</li>
+        <li><b>Race online with Madness HUD on.</b> When an online race ends, the HUD sends the result to the League by itself.</li>
+        <li><b>No HUD, or a race didn't send?</b> Tap <b>Report a race</b> in Latest races, put the drivers in finishing order and pick their cars.</li>
+        <li><b>An organiser verifies each race</b>, then it counts for rating, points and XP.</li>
+      </ol>
+      <div class="how-grid">
+        <div><b>Rating</b><p>Your skill from racing. Beat drivers rated above you and it climbs faster. Everyone starts at 1000, and you need 3 races to get a place on the ladder.</p></div>
+        <div><b>Points</b><p>This week and This month: 1 point for finishing, plus 1 for every driver you beat. Win an 8-car race and you get 8. The top driver of each week and month gets a badge.</p></div>
+        <div><b>XP &amp; levels</b><p>Every race gives XP, and the weekly challenges give more. There are 50 levels, then prestige.</p></div>
+        <div><b>Crew logo</b><p>The Madness Crew logo next to a name marks crew members. Organisers hand it out.</p></div>
+      </div>
+    </div>
+  </section>
+
   <section id="ladder">
     <div class="sec-head">
       <h2>Ladder</h2>
       <p class="sub" id="ladder-sub"></p>
+      <div class="seg gseg" role="group" aria-label="Which game" id="game-seg"></div>
+      <div class="seg" role="group" aria-label="Which period">
+        <button type="button" data-period="week" aria-pressed="false">This week</button>
+        <button type="button" data-period="month" aria-pressed="false">This month</button>
+        <button type="button" data-period="all" aria-pressed="true">All-time</button>
+      </div>
       <div class="seg" role="group" aria-label="Which games">
         <button type="button" data-kind="race" aria-pressed="true">Racing</button>
         <button type="button" data-kind="cnr" aria-pressed="false">Cops &amp; Robbers</button>
@@ -49,6 +74,11 @@
       </div>
     </div>
     <div class="tw"><table id="ladder-table"><tbody><tr><td class="loading">Loading…</td></tr></tbody></table></div>
+  </section>
+
+  <section id="h2h">
+    <div class="sec-head"><h2>Head to head</h2><p class="sub">Pick any two drivers: their record in every counted race and Cops &amp; Robbers game they were both in, in the game picked on the ladder.</p></div>
+    <div class="card" id="h2h-body"></div>
   </section>
 
   <section id="tournaments">
@@ -70,6 +100,7 @@
     <section id="races">
       <div class="sec-head">
         <h2>Latest races</h2>
+        <button type="button" class="btn ghost small" id="mine-only" data-act="mine-only" aria-pressed="false" hidden>My races</button>
         <button type="button" class="btn" id="report-casual" hidden>Report a race</button>
       </div>
       <div class="feed" id="race-feed"></div>

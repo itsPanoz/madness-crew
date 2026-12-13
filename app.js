@@ -8,8 +8,22 @@
 "use strict";
 
 const API = "https://www.speedrun.com/api/v1";
-const GAME = "9d33e0dl"; // midtown1
-const CACHE_KEY = "madness-crew-v1";
+// the games on the Speedruns page (Robby 2026-12-12: a tab per game, points per game, same scale as MM1)
+const GAMES = {
+  mm1: { id: "9d33e0dl", short: "MM1", name: "Midtown Madness", web: "midtown1", sub: "Midtown Madness speedruns · Chicago · 32 races", cache: "madness-crew-v1" },
+  mm2: { id: "o1yq5vdq", short: "MM2", name: "Midtown Madness 2", web: "midtown2", sub: "Midtown Madness 2 speedruns · San Francisco + London · 90 races", cache: "madness-crew-v1-mm2" },
+  mtm1: { id: "m1zjmz36", short: "MTM1", name: "Monster Truck Madness", web: "monster_truck_madness", sub: "Monster Truck Madness speedruns · 16 events", cache: "madness-crew-v1-mtm1" },
+  mtm2: { id: "46wn0l6r", short: "MTM2", name: "Monster Truck Madness 2", web: "mtm2", sub: "Monster Truck Madness 2 speedruns · 12 tracks", cache: "madness-crew-v1-mtm2" },
+};
+const GAME_KEYS = Object.keys(GAMES);
+let gameKey = (() => {
+  const q = new URLSearchParams(location.search).get("game");
+  if (q && GAMES[q]) return q;
+  try { const k = localStorage.getItem("madness-crew-game"); if (GAMES[k]) return k; } catch (e) { /* no storage */ }
+  return "mm1";
+})();
+let GAME = GAMES[gameKey].id;
+let CACHE_KEY = GAMES[gameKey].cache;
 const CACHE_MS = 10 * 60 * 1000;
 
 // the 32 Chicago races in game order (= speedrun.com's level order), with their race type
@@ -26,7 +40,29 @@ const LEVELS = [
   ["o9x35p9l", "South End Circuit", "Circuit"], ["495lo3dp", "City Central", "Circuit"], ["rdq522dx", "North End Navigator", "Circuit"],
   ["5d7266wy", "Old Town Twist", "Circuit"], ["kwjvo7wg", "Loop-De-Loop", "Circuit"],
 ];
-const LEVEL = Object.fromEntries(LEVELS.map(([id, name, mode], i) => [id, { id, name, mode, order: i }]));
+let LEVEL = Object.fromEntries(LEVELS.map(([id, name, mode], i) => [id, { id, name, mode, order: i }]));
+// the other games' races come from speedrun.com's level list: type and grouping from the names
+const MM2_TYPES = ["Blitz", "Checkpoint", "Circuit", "Crash Course"];
+const MTM1_TYPES = ["Drag", "Drag", "Drag", "Drag", "Drag", "Circuit", "Circuit", "Circuit", "Circuit", "Circuit", "Rally", "Rally", "Rally", "Tournament", "Tournament", "Tournament"];
+function levelsFor(key, list) {
+  if (key === "mm1") return Object.fromEntries(LEVELS.map(([id, name, mode], i) => [id, { id, name, mode, order: i }]));
+  const out = {};
+  list.forEach((l, i) => {
+    let name = l.name, mode = "", order = i;
+    if (key === "mm2") { // "SF Blitz: Ignorance Is Blitz" -> San Francisco first, then by race type
+      const m = name.match(/^(SF|London)\s+(.+?):\s*(.+)$/);
+      if (m) {
+        const t = MM2_TYPES.findIndex(x => m[2].toLowerCase().startsWith(x.toLowerCase()));
+        mode = (m[1] === "SF" ? "SF " : "London ") + (t >= 0 ? MM2_TYPES[t] : m[2]);
+        name = m[3]; order = (m[1] === "SF" ? 0 : 1000) + (t >= 0 ? t : 9) * 100 + i;
+      }
+    } else if (key === "mtm1") mode = MTM1_TYPES[i] || "";
+    out[l.id] = { id: l.id, name, mode, order };
+  });
+  return out;
+}
+// MTM2's six per-track categories are two tabs with a transmission switch
+const splitCat = name => { const m = String(name).match(/^(.*?)\s*\(([^)]+)\)\s*$/); return m ? { group: m[1], variant: m[2] } : { group: name, variant: "" }; };
 
 const CREW = window.CREW || {};
 const POINTS = Array.isArray(CREW.points) && CREW.points.length ? CREW.points : [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1];
@@ -39,7 +75,9 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 const pointsFor = place => POINTS[place - 1] || 0;
 const FULL_X = CREW.fullGame || {};
-const fullMult = cat => Number(FULL_X[cat]) || Number(CREW.fullGameOther) || 1;
+// full-game boards: MM1 from crew.js; the other games: "All Races" boards x3, every other full-game board x2
+const fullMult = cat => gameKey === "mm1" ? Number(FULL_X[cat]) || Number(CREW.fullGameOther) || 1
+  : /^all races/i.test(catNames[cat] || "") ? 3 : 2;
 function T(t) { // seconds -> 1:23.45 / 19.63
   const cs = Math.round(t * 100), m = Math.floor(cs / 6000), s = Math.floor(cs / 100) % 60, h = cs % 100;
   return m ? `${m}:${String(s).padStart(2, "0")}.${String(h).padStart(2, "0")}` : `${s}.${String(h).padStart(2, "0")}`;
@@ -62,14 +100,15 @@ async function getAll(path) { // follows speedrun.com's "next" pages
 }
 
 async function fetchRaw() {
-  const [cats, levels, full, latest] = await Promise.all([
+  const [cats, levelList, levels, full, latest] = await Promise.all([
     getAll(`/games/${GAME}/categories`),
+    gameKey === "mm1" ? Promise.resolve([]) : getAll(`/games/${GAME}/levels`),
     getAll(`/games/${GAME}/records?scope=levels&top=100&max=200&embed=players`),
     getAll(`/games/${GAME}/records?scope=full-game&top=100&embed=players`),
     fetch(`${API}/runs?game=${GAME}&status=verified&orderby=verify-date&direction=desc&max=12&embed=players`)
       .then(r => { if (!r.ok) throw new Error("speedrun.com answered " + r.status); return r.json(); }).then(j => j.data),
   ]);
-  return { cats, levels, full, latest, at: Date.now() };
+  return { cats, levelList, levels, full, latest, at: Date.now() };
 }
 
 async function loadRaw() {
@@ -120,6 +159,7 @@ const person = name => people[name] || (people[name] = { name, pic: "", flag: ""
 
 function build(raw) {
   catNames = Object.fromEntries(raw.cats.map(c => [c.id, c.name.trim()]));
+  LEVEL = levelsFor(gameKey, raw.levelList || []);
   perLevelCats = raw.cats.filter(c => c.type === "per-level").map(c => c.id);
   for (const b of raw.levels) {
     if (!LEVEL[b.level]) continue;
@@ -192,17 +232,18 @@ function renderStandings() {
 
 // ------------------------------------------------------------------ race grid
 
-let curCat = null;
+let curCat = null, curVar = "";
 function renderGrid() {
   const bs = boards.filter(b => b.cat === curCat);
+  const typed = bs.some(b => b.level.mode);
   const pts = {};
   for (const b of bs) for (const r of b.runs) if (!r.name.includes(" & ")) pts[r.name] = (pts[r.name] || 0) + pointsFor(r.place);
   const ranked = Object.keys(pts).sort((a, b) => pts[b] - pts[a]);
   const cols = ranked.slice(0, 8);
   for (const n of ranked) if (isCrew(n) && !cols.includes(n)) cols.push(n);
-  let g = `<thead><tr><th>Race</th><th>Type</th>${cols.map(n => `<th class="pl${isCrew(n) ? " crewcol" : ""}"><span class="who">${esc(n)}${crewTag(n)}${av(n)}</span></th>`).join("")}</tr></thead><tbody>`;
+  let g = `<thead><tr><th>${gameKey === "mtm2" ? "Track" : gameKey === "mtm1" ? "Event" : "Race"}</th>${typed ? "<th>Type</th>" : ""}${cols.map(n => `<th class="pl${isCrew(n) ? " crewcol" : ""}"><span class="who">${esc(n)}${crewTag(n)}${av(n)}</span></th>`).join("")}</tr></thead><tbody>`;
   for (const b of bs) {
-    g += `<tr data-level="${b.level.id}"><td class="race"><button type="button" aria-expanded="false">${esc(b.level.name)}</button></td><td class="mode">${b.level.mode}</td>`;
+    g += `<tr data-level="${b.level.id}"><td class="race"><button type="button" aria-expanded="false">${esc(b.level.name)}</button></td>${typed ? `<td class="mode">${esc(b.level.mode)}</td>` : ""}`;
     for (const n of cols) {
       const r = b.runs.find(x => x.name === n);
       g += r ? `<td class="cell p${r.place}"><span class="t">${placeMark(r.place)}${T(r.time)}</span></td>` : `<td class="empty">-</td>`;
@@ -211,8 +252,14 @@ function renderGrid() {
   }
   if (!bs.length) g += `<tr><td class="loading">No runs on this board yet.</td></tr>`;
   $("grid").innerHTML = g + "</tbody>";
-  $("grid").dataset.cols = String(cols.length + 2);
-  for (const btn of $("cat-tabs").children) btn.setAttribute("aria-selected", String(btn.dataset.cat === curCat));
+  $("grid").dataset.cols = String(cols.length + (typed ? 2 : 1));
+  const sc = splitCat(catNames[curCat] || "");
+  if (gameKey === "mtm2") curVar = sc.variant;
+  for (const btn of $("cat-tabs").children) {
+    if (btn.dataset.group) btn.setAttribute("aria-selected", String(btn.dataset.group === sc.group));
+    else if (btn.dataset.cat) btn.setAttribute("aria-selected", String(btn.dataset.cat === curCat));
+    else for (const v of btn.children) v.setAttribute("aria-pressed", String(v.dataset.variant === sc.variant));
+  }
 }
 function toggleBoard(tr) {
   const next = tr.nextElementSibling;
@@ -283,55 +330,108 @@ function renderFull() {
 
 // ------------------------------------------------------------------ start
 
-async function start() {
-  if (CREW.name) { $("site-name").textContent = CREW.name; document.title = CREW.name; }
-  $("points-rule").textContent = "Points on every board: " + POINTS.join(", ") + " for 1st, 2nd, 3rd and so on. Full-game boards count extra (see Full game). Co-op runs don't score.";
+// one game's boards at a time; the game buttons swap everything below them
+let loadSeq = 0, crewLoaded = null;
+function resetGame() {
+  for (const k in people) delete people[k];
+  boards.length = 0; fullBoards.length = 0; table = []; curCat = null; curVar = "";
+}
+function catTabs() {
+  const order = ["zd3rwedn", "xd1zxl72", "rkl6z7qk", "jdrjrw02"]; // MM1: Pro, Am, Bus, Cadillac first; new ones after
+  const cats = [...new Set(boards.map(b => b.cat))].sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99) || perLevelCats.indexOf(a) - perLevelCats.indexOf(b));
+  const tabs = $("cat-tabs");
+  tabs.innerHTML = "";
+  if (gameKey === "mtm2") { // two tabs (Default Laps, Fast Lap) and a Manual / Automatic / No Shortcuts switch
+    const all = perLevelCats.map(id => ({ id, ...splitCat(catNames[id]) }));
+    const groups = [...new Set(all.map(c => c.group))];
+    for (const g of groups) {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.setAttribute("role", "tab"); btn.dataset.group = g; btn.textContent = g;
+      btn.addEventListener("click", () => { const c = all.find(x => x.group === g && x.variant === curVar) || all.find(x => x.group === g); curCat = c.id; renderGrid(); });
+      tabs.appendChild(btn);
+    }
+    const sw = document.createElement("div");
+    sw.className = "seg cat-var"; sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Transmission");
+    for (const v of [...new Set(all.map(c => c.variant))]) {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.variant = v; b.textContent = v;
+      b.addEventListener("click", () => { const g = splitCat(catNames[curCat]).group; const c = all.find(x => x.group === g && x.variant === v); if (c) { curCat = c.id; renderGrid(); } });
+      sw.appendChild(b);
+    }
+    tabs.appendChild(sw);
+    curCat = all[0] && all[0].id;
+    return;
+  }
+  for (const id of cats) {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.setAttribute("role", "tab"); btn.dataset.cat = id; btn.textContent = catNames[id] || id;
+    btn.addEventListener("click", () => { curCat = id; renderGrid(); });
+    tabs.appendChild(btn);
+  }
+  curCat = cats[0];
+}
+async function loadGame(key) {
+  const seq = ++loadSeq, G = GAMES[key];
+  gameKey = key; GAME = G.id; CACHE_KEY = G.cache;
+  try { localStorage.setItem("madness-crew-game", key); } catch (e) { /* fine */ }
+  for (const b of $("game-tabs").children) b.setAttribute("aria-pressed", String(b.dataset.game === key));
+  $("site-sub").textContent = G.sub;
+  $("sr-link").href = "https://www.speedrun.com/" + G.web;
+  $("status").classList.remove("err");
+  $("status").textContent = `Loading the ${G.name} boards from speedrun.com…`;
+  resetGame();
+  for (const id of ["standings-table", "grid"]) $(id).innerHTML = `<tbody><tr><td class="loading">Loading…</td></tr></tbody>`;
+  for (const id of ["card", "feed", "fg", "cat-tabs"]) $(id).innerHTML = "";
   let got;
   try { got = await loadRaw(); }
   catch (e) {
+    if (seq !== loadSeq) return;
     $("status").textContent = "Couldn't reach speedrun.com (" + e.message + "). Try again in a minute.";
     $("status").classList.add("err");
     return;
   }
+  if (seq !== loadSeq) return; // another game was picked while this one loaded
+  if (CREW.apply) CREW.apply(crewSet, await crewLoaded);
   build(got.raw);
   table = Object.values(people).filter(s => s.boards).sort((a, b) => b.pts - a.pts || b.cups[1] - a.cups[1] || a.name.localeCompare(b.name));
-  $("status").textContent = got.note || `Live from speedrun.com · ${boards.length} boards, ${table.length} runners · updated ${new Date(got.raw.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  $("status").textContent = got.note || `${G.name} · live from speedrun.com · ${boards.length} boards, ${table.length} runners · updated ${new Date(got.raw.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
   if (got.note) $("status").classList.add("err");
   if (!window.CREW) { // crew.js didn't load: almost always a missing quote or comma after an edit
     $("status").textContent += " · crew.js has a typo (check every name has \"quotes\" and a comma), so no crew is shown";
     $("status").classList.add("err");
   }
-
   renderStandings();
+  catTabs();
+  renderGrid();
+  renderLatest(got.raw);
+  renderFull();
+  const m = location.hash.match(/^#player=(.+)$/);
+  const want = m ? decodeURIComponent(m[1]) : null;
+  const first = table.find(s => isCrew(s.name)) || table[0];
+  if (want && people[want]) renderCard(want);
+  else if (first) renderCard(first.name);
+}
+function start() {
+  if (CREW.name) { $("site-name").textContent = CREW.name; document.title = CREW.name; }
+  $("points-rule").textContent = "Points on every board: " + POINTS.join(", ") + " for 1st, 2nd, 3rd and so on. Full-game boards count extra (see Full game). Co-op runs don't score. Each game has its own standings.";
+  crewLoaded = CREW.load ? CREW.load() : Promise.resolve(null);
+  $("game-tabs").innerHTML = GAME_KEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="false" title="${esc(GAMES[k].name)}">${GAMES[k].short}</button>`).join("");
+  $("game-tabs").addEventListener("click", e => {
+    const b = e.target.closest("button[data-game]");
+    if (!b || b.dataset.game === gameKey) return;
+    history.replaceState(null, "", "?game=" + b.dataset.game);
+    loadGame(b.dataset.game);
+  });
   $("show-all").addEventListener("click", () => { crewOnly = false; renderStandings(); });
   $("show-crew").addEventListener("click", () => { crewOnly = true; renderStandings(); });
-
-  const order = ["zd3rwedn", "xd1zxl72", "rkl6z7qk", "jdrjrw02"]; // Pro, Am, Bus, Cadillac first; new ones after
-  const cats = [...new Set(boards.map(b => b.cat))].sort((a, b) => ((order.indexOf(a) + 1) || 99) - ((order.indexOf(b) + 1) || 99));
-  for (const id of cats) {
-    const btn = document.createElement("button");
-    btn.type = "button"; btn.setAttribute("role", "tab"); btn.dataset.cat = id; btn.textContent = catNames[id] || id;
-    btn.addEventListener("click", () => { curCat = id; renderGrid(); });
-    $("cat-tabs").appendChild(btn);
-  }
-  curCat = cats[0];
-  renderGrid();
   $("grid").addEventListener("click", e => {
     const b = e.target.closest(".race button");
     if (b) toggleBoard(b.closest("tr"));
   });
-
-  renderLatest(got.raw);
-  renderFull();
-
   document.body.addEventListener("click", e => {
     const b = e.target.closest("button[data-player]");
     if (b) showPlayer(b.dataset.player, true);
   });
-  const m = location.hash.match(/^#player=(.+)$/);
-  const want = m ? decodeURIComponent(m[1]) : null;
-  const first = table.find(s => isCrew(s.name)) || table[0];
-  if (want && people[want]) { renderCard(want); $("player").scrollIntoView(); }
-  else if (first) renderCard(first.name);
+  loadGame(gameKey).then(() => { if (/^#player=/.test(location.hash) && $("card").innerHTML) $("player").scrollIntoView(); });
 }
 start();

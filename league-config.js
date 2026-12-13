@@ -25,6 +25,37 @@ window.LEAGUE = {
   },
   modes: ["Circuit", "Checkpoint", "Blitz", "Cops & Robbers"],
 
+  // the games on the League (Robby 2026-12-12): each race has a game, and each game its own ratings.
+  // "place" is what the report box calls the city field; MTM races are named by their track.
+  games: {
+    mm1: { short: "MM1", name: "Midtown Madness" }, // uses cities, modes and raceList above
+    mm2: {
+      short: "MM2", name: "Midtown Madness 2", place: "City",
+      cities: ["San Francisco", "London", "Other"],
+      modes: ["Circuit", "Checkpoint", "Blitz", "Cops & Robbers", "Crash Course"],
+      raceList: {
+        "San Francisco": { "Blitz": ["Ignorance Is Blitz", "Hold On Tight", "Wrong Way!", "Golden Race", "Presidio Push", "Amazing Grace", "Lombard Lunacy", "Embarca-dare-o", "Telegraph Turnaround", "Coit Nightmare"], "Checkpoint": ["Racing 101", "Deck The Hall", "Golden Hour", "City Tour", "Foggy Memory", "Park & Ride", "The Hills Are Alive", "Lookout!", "Wanted!", "After Hours", "Full Speed Ahead", "Panoz Pressure"], "Circuit": ["Take It Easy", "Hang Time", "Gimme SOMA", "Wind It Up", "Midtown Mayhem", "Chinatown", "Presidio!", "Square Dancing", "Circuit Breaker", "Floor It!"], "Crash Course": ["Frequent Flyer", "Hit or Miss", "Turn it Up!", "Midterm 1", "Brake Dancing", "The Heat is On", "Bonnie & Collide", "Midterm 2", "Keep it Clean", "About Face", "Straight, With Chaser", "Midterm 3", "Final Exam"] },
+        "London": { "Blitz": ["London's Calling", "Embank On It", "Tower Tour", "Hyde And Go Seek", "Going Underground", "Battle of Trafalgar", "Crosstown Sprint", "Alley Cats", "Midnight Mash", "Five-Ring Circus"], "Checkpoint": ["Top Of The Morning", "Bridge Bash", "Through The Park", "V & A Visit", "South Bank Brawl", "River Thames Run", "Circuit Within", "Check This!", "Splish Splash", "Cut It Short", "Dizzy Driving", "Foggy, Foggy Night"], "Circuit": ["Mini Race", "Round Westminster", "View From Two Bridges", "Parks But No Parking", "City Circuit", "Underground", "London Run", "Gimme Some Royalties", "Soho Mojo", "Zany Zigzag"], "Crash Course": ["London Leap", "Cutting Corners", "The Weaver's Tale", "Midterm 1", "The Knowledge", "Round You'll Go", "Follow That Car!", "Midterm 2", "Give Me A Brake!", "River Dancing", "Artful Dodging", "Midterm 3", "Final Exam"] }
+      },
+      cars: ["Audi TT", "Aston Martin DB7", "Mini Cooper", "New Beetle", "VW Dune Buggy", "London Cab", "Land Rover", "Freightliner", "Ford F-350", "Double-decker Bus", "City Bus",
+        "Mustang GT", "Mustang Fastback", "Cadillac Eldorado", "Panoz Roadster", "Panoz GTR-1"],
+    },
+    mtm1: {
+      short: "MTM1", name: "Monster Truck Madness", place: "Track",
+      cities: ["B.C. Place", "Indiana State Fairgrounds", "RCA Dome", "Tacoma Dome", "Trans World Dome", "A Crazy Eight", "Canyon Adventure", "Mud Pies",
+        "Round and Round", "Winding Way", "Arizona", "Highlands Rally", "Yucatan Adventure", "Other"],
+      modes: ["Circuit", "Rally", "Drag"],
+      cars: [],
+    },
+    mtm2: {
+      short: "MTM2", name: "Monster Truck Madness 2", place: "Track",
+      cities: ["Farm Road 29", "The Heights", "The Graveyard", "Scrapyard Run", "Crazy '98", "Sidewinder Canyon", "Torture Pit", "Voodoo Island", "The Excavation",
+        "Tinhorn Junction", "Breakneck Ridge", "Tumbleweed Flats", "Other"],
+      modes: ["Circuit", "Rally", "Summit Rumble"],
+      cars: [],
+    },
+  },
+
   // XP for every counted race
   xp: {
     finish: 100,      // finishing a race

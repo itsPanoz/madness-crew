@@ -272,6 +272,7 @@ window.addEventListener("hashchange", () => { tab = "overview"; render(current()
 (async () => {
   const notes = [];
   await Promise.all([
+    (CREWCFG.load ? CREWCFG.load() : Promise.resolve(null)).then(n => CREWCFG.apply && CREWCFG.apply(crewSet, n)),
     loadSpeedruns().then(raw => { RUN = buildRunners(raw); }).catch(e => notes.push("speedrun.com didn't answer (" + e.message + ")")),
     loadLeague().then(D => {
       L = CORE.compute(D, CFG, POINTS);
