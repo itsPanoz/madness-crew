@@ -465,10 +465,12 @@ function tourSort(a, b) {
   const o = { live: 0, checkin: 1, signup: 2, done: 3 };
   return o[a.status] - o[b.status] || (a.status === "done" ? String(b.starts_at).localeCompare(String(a.starts_at)) : String(a.starts_at).localeCompare(String(b.starts_at)));
 }
+const tourGame = t => (t.settings && t.settings.game) || "mm1";
 function renderTourList() {
   $("new-tournament").hidden = !isOrg;
   // finished ones beyond the latest few fold away (the Challonge history alone is 25)
-  const all = D.tournaments.slice().sort(tourSort);
+  // the picked game's tournaments only (Robby 2026-12-13: MM2 / MTM2 Challonge history; settings.game, MM1 if none)
+  const all = D.tournaments.filter(t => tourGame(t) === curGame).sort(tourSort);
   const keep = all.filter(t => t.status !== "done").length + 6;
   const ts = showOldT ? all : all.filter((t, i) => i < keep || t.id === openT);
   const more = all.length - ts.length;
@@ -477,7 +479,7 @@ function renderTourList() {
     const n = D.entries.filter(e => e.tournament_id === t.id).length;
     const champ = (v.awarded || v.raceOnly) && v.places.find(x => x.place === 1);
     return `<button type="button" class="tcard${openT === t.id ? " open" : ""}" data-act="open-t" data-id="${t.id}">
-      <span class="st ${t.status}">${STATUS[t.status]}</span><b>${esc(t.name)}</b>
+      <span class="st ${t.status}">${STATUS[t.status]}</span><b><span class="gtag g-${tourGame(t)}">${esc((GAMES[tourGame(t)] || GAMES.mm1).short)}</span>${esc(t.name)}</b>
       <span class="mini">${esc(CORE.FORMATS[t.format])} · ${n} driver${n === 1 ? "" : "s"}${t.starts_at ? " · " + fmtWhen(t.starts_at) : ""}</span>
       ${champ ? `<span class="mini win">Won by ${esc(nameOf(champ.id))}</span>` : ""}</button>`;
   }).join("") + (more ? `<button type="button" class="tcard more" data-act="old-t"><b>+ ${more} older</b><span class="mini">Show every finished tournament</span></button>` : "") ||
@@ -1531,7 +1533,7 @@ function tournamentDialog() {
     if (f === "swiss" && $("t-rounds").value) s.rounds = +$("t-rounds").value;
     const name = $("t-name").value.trim();
     if (!name) throw new Error("Give it a name.");
-    const [t] = await store.insert("tournaments", [{ name, format: f, season_id: $("t-season").value || null, starts_at: $("t-start").value ? new Date($("t-start").value).toISOString() : null, status: "signup", settings: s }]);
+    const [t] = await store.insert("tournaments", [{ name, format: f, season_id: $("t-season").value || null, starts_at: $("t-start").value ? new Date($("t-start").value).toISOString() : null, status: "signup", settings: { ...s, game: curGame } }]);
     openT = t.id;
   });
   const help = {
