@@ -48,6 +48,11 @@
     { name: "Gold", colour: "#ecd628" }, { name: "Emerald", colour: "#2ecc71" }, { name: "Sapphire", colour: "#3d8bfd" },
     { name: "Ruby", colour: "#ff4d5e" }, { name: "Amethyst", colour: "#b26bff" }, { name: "Obsidian", colour: "#5d6b78" },
     { name: "Diamond", colour: "#7ff3ff" }, { name: "Inferno", colour: "#ff7a1a" },
+    // 11-20 (Robby 2026-12-22, option A): new metals and gems; their emblems get a ring (11+) and a second ring (16+)
+    { name: "Platinum", colour: "#e5e4e2" }, { name: "Titanium", colour: "#9aa6bb" }, { name: "Jade", colour: "#00b37a" },
+    { name: "Topaz", colour: "#ffc35a" }, { name: "Cobalt", colour: "#2f6bff" }, { name: "Crimson", colour: "#e0143c" },
+    { name: "Onyx", colour: "#7d7d9c" }, { name: "Neon", colour: "#39ff14" }, { name: "Chrome", colour: "#dfe7ee" },
+    { name: "Legend", colour: "#ff2fd0" },
   ];
   const MASTER = { name: "Madness Master", colour: "#ffd84a" };
 
@@ -59,11 +64,11 @@
     return { max, cost, perPrestige, maxPrestige: cfg.maxPrestige || 10, masterStep: cfg.masterStep || 5000 };
   }
 
-  // chosen = the prestige the driver picked on the site; it only counts as far as their XP covers it,
-  // so editing the number by hand earns nothing
+  // prestige is automatic (Robby 2026-12-22, option D): as soon as the XP covers the next prestige you have it,
+  // with no button. The stored players.prestige (the old button's choice) is no longer used.
   function levelFor(xp, chosen, cfg) {
     const R = levelRules(cfg);
-    const prestige = Math.max(0, Math.min(chosen | 0, Math.floor(xp / R.perPrestige), R.maxPrestige));
+    const prestige = Math.max(0, Math.min(Math.floor(xp / R.perPrestige), R.maxPrestige));
     let left = xp - prestige * R.perPrestige, level = 1;
     while (level < R.max && left >= R.cost(level)) { left -= R.cost(level); level++; }
     const capped = level === R.max;
@@ -75,7 +80,7 @@
     for (const [l, t] of LEVEL_TITLES) if (level >= l) title = t;
     return {
       xp, level, prestige, master, masterLevel, into, need, title,
-      canPrestige: capped && !master && (chosen | 0) === prestige,
+      canPrestige: false,
       rank: master ? MASTER : PRESTIGES[prestige],
     };
   }
@@ -512,6 +517,8 @@
         if (a.rank === b.rank) continue;
         const [w, l] = a.rank < b.rank ? [a, b] : [b, a];
         vs(w.id, l.id).w++; vs(l.id, w.id).l++;
+        // a game with just the two of them is a 1v1 (Robby 2026-12-22); bracket races count once per match below
+        if (field.length === 2 && !race.match_key) { vs(w.id, l.id).mw++; vs(l.id, w.id).ml++; }
         const gap = before.get(l.id) - before.get(w.id);
         if (R(w.id).races >= minRated && R(l.id).races >= minRated && gap > 0 && !R(w.id).hidden && !R(l.id).hidden && (!upset || gap > upset.gap))
           upset = { gap, race, winner: w.id, loser: l.id, wr: before.get(w.id), lr: before.get(l.id) };
@@ -533,7 +540,7 @@
           const day = Math.floor(race.at / DAY);
           if (!p.days.has(day)) { p.days.add(day); xp += cfg.xp.firstOfDay; p.xpBy.daily += cfg.xp.firstOfDay; }
           p.xp += xp;
-          p.xpLog.push([race.at, xp]);
+          p.xpLog.push([race.at, xp, race.imported ? race.at : Date.parse(race.created_at) || race.at]); // 3rd: when it was sent in
         }
         // win streaks: race wins in a row
         if (won) {
@@ -593,13 +600,13 @@
       p.ratingValue = ratingValue(p.rating);
       p.lv = levelFor(p.xp, p.prestige || 0, cfg);
       p.recent.reverse();
-      // when they first had enough XP for each prestige (index 1-10), and for Madness Master (11)
+      // when they first had enough XP for each prestige (index 1-maxPrestige), and for Madness Master (maxPrestige + 1)
       const LR = levelRules(cfg);
-      p.unlocks = [];
+      p.unlocks = []; p.unlocksSent = [];   // unlocksSent: when the race that did it was sent in (for the race feed)
       let sum = 0, n = 1;
-      for (const [at, x] of p.xpLog.slice().sort((a, b) => a[0] - b[0])) {
+      for (const [at, x, sent] of p.xpLog.slice().sort((a, b) => a[0] - b[0])) {
         sum += x;
-        while (n <= LR.maxPrestige + 1 && sum >= n * LR.perPrestige) p.unlocks[n++] = at;
+        while (n <= LR.maxPrestige + 1 && sum >= n * LR.perPrestige) { p.unlocksSent[n] = sent || at; p.unlocks[n++] = at; }
       }
       // rival: raced together the most-even record, given enough races together
       const close = [...p.h2h.values()].filter(h => h.races >= (cfg.rivalMinRaces || 10) && !R(h.id).hidden);

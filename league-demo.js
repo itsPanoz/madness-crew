@@ -164,6 +164,7 @@
       return data.players.filter(p => p.claim_by && !p.user_id)
         .map(p => ({ player_id: p.id, user_id: p.claim_by, discord_name: p.claim_by === "u-guest" ? "NewDiscordUser" : p.claim_by, avatar_url: null }));
     },
+    async uploadShot(blob) { return URL.createObjectURL(blob); },
     async gameKey(rotate) { return rotate ? "mcl_demo_new_key" : "mcl_demo_key"; },
     // the same rules as submit_game_race (supabase/game-results-v3.sql): names (or other names) -> drivers,
     // the same race within 2 minutes = one race, races wait for an organiser's Verify

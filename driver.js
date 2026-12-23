@@ -181,7 +181,7 @@ function render(name) {
   const srank = sp ? table.indexOf(sp) + 1 : 0;
   const pic = (lp && lp.avatar_url) || (sp && sp.pic) || "";
   const lv = lp && lp.lv;
-  const lvText = lv ? (lv.master ? `${lv.rank.name} · Master level ${lv.masterLevel}` : `${lv.prestige ? `Prestige ${lv.prestige} · ` : ""}Level ${lv.level}${lv.canPrestige ? " · ready to prestige" : ""}`) : "";
+  const lvText = lv ? (lv.master ? `${lv.rank.name} · Master level ${lv.masterLevel}` : `${lv.prestige ? `Prestige ${lv.prestige} · ` : ""}Level ${lv.level}`) : "";
   document.title = `${d.name} · Madness Crew`;
 
   const sr = lp ? statOf(lp, "race") : NONE, sc = lp ? statOf(lp, "cnr") : NONE;

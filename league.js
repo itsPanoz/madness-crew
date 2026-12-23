@@ -70,6 +70,14 @@ function supabaseStore() {
       if (error) throw new Error(error.message);
       return data;
     },
+    // a race screenshot into the public race-shots bucket, in the sender's own folder (supabase/teams-shots.sql)
+    async uploadShot(blob) {
+      if (!this.user) throw new Error("Sign in to send a screenshot.");
+      const path = `${this.user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error } = await sb.storage.from("race-shots").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+      if (error) throw new Error("Screenshot: " + error.message);
+      return sb.storage.from("race-shots").getPublicUrl(path).data.publicUrl;
+    },
     signIn() { return sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname } }); },
     async signOut() { await sb.auth.signOut(); this.user = null; },
     onChange(cb) { sb.channel("league").on("postgres_changes", { event: "*", schema: "public" }, cb).subscribe(); },
@@ -232,15 +240,19 @@ function emblem(lv, px) {
       body += `<path d="M9 ${y} L16 ${y - 4} L23 ${y}" fill="none" stroke="${tier}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
     }
   } else {
-    // a star in the prestige colour with the prestige number; more points every few prestiges
-    const pts = lv.prestige >= 7 ? 8 : lv.prestige >= 4 ? 6 : 5;
+    // a star in the prestige colour with the prestige number; more points every few prestiges.
+    // 11-20 start the points over and add a ring (11+) and a second, dashed ring (16+)
+    const p = lv.prestige, round = p > 10 ? p - 10 : p;
+    const pts = round >= 7 ? 8 : round >= 4 ? 6 : 5;
     let d = "";
     for (let i = 0; i < pts * 2; i++) {
       const r = i % 2 ? 6.5 : 14, a = (Math.PI * i) / pts - Math.PI / 2;
       d += (i ? "L" : "M") + (16 + r * Math.cos(a)).toFixed(1) + " " + (16 + r * Math.sin(a)).toFixed(1) + " ";
     }
-    body = `<path d="${d}Z" fill="${c}" stroke="#101410" stroke-width="1.4" stroke-linejoin="round"/>` +
-      `<text x="16" y="20.5" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${lv.prestige >= 10 ? 9.5 : 12}" fill="#101410">${lv.prestige}</text>`;
+    const rings = (p > 10 ? `<circle cx="16" cy="16" r="15" fill="none" stroke="${c}" stroke-width="1.6"/>` : "") +
+      (p > 15 ? `<circle cx="16" cy="16" r="12.6" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 1.5"/>` : "");
+    body = rings + `<g${p > 10 ? ` transform="translate(16 16) scale(0.86) translate(-16 -16)"` : ""}><path d="${d}Z" fill="${c}" stroke="#101410" stroke-width="1.4" stroke-linejoin="round"/>` +
+      `<text x="16" y="20.5" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${p >= 10 ? 9.5 : 12}" fill="#101410">${p}</text></g>`;
   }
   const label = lv.master ? `${lv.rank.name} ${lv.masterLevel}` : lv.prestige ? `Prestige ${lv.prestige} (${lv.rank.name}), level ${lv.level}` : `Level ${lv.level}`;
   return `<svg class="emb" width="${s}" height="${s}" viewBox="0 0 32 32" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${body}</svg>`;
@@ -300,10 +312,7 @@ function renderMe() {
   const lv = me.lv;
   const pct = lv.need ? Math.round((100 * lv.into) / lv.need) : 100;
   const R = CORE.levelRules(CFG);
-  const nextP = Math.min(lv.prestige + 1, R.maxPrestige);
-  const prestigeBtn = lv.canPrestige
-    ? `<button type="button" class="btn hot" data-act="prestige">Prestige to ${esc(CORE.PRESTIGES[nextP].name)}</button>`
-    : "";
+  const prestigeBtn = ""; // prestige is automatic now (Robby 2026-12-22)
   const ch = me.thisWeek.map(c => `<div class="chal${c.got >= c.goal ? " done" : ""}"><span>${esc(c.text)}</span><span class="mini">${c.got}/${c.goal} · ${c.xp} XP</span>` +
     `<span class="bar"><i style="width:${Math.round((100 * c.got) / c.goal)}%"></i></span></div>`).join("");
   const wk = CORE.weekStart(L.nowWeek);
@@ -312,7 +321,7 @@ function renderMe() {
       <h3 class="h3"${nameStyle(me)}>${esc(me.name)}${crewTag(me)}</h3>
       <div class="meta">${esc(lv.master ? `${lv.rank.name} · Master level ${lv.masterLevel}` : `${lv.title} · ${lv.prestige ? `Prestige ${lv.prestige} ${lv.rank.name} · ` : ""}Level ${lv.level}`)} · rating ${me.ratingValue}</div>
       <div class="lvbar" title="${lv.into} / ${lv.need} XP"><i style="width:${pct}%"></i></div>
-      <div class="mini">${lv.need ? `${lv.into.toLocaleString()} / ${lv.need.toLocaleString()} XP to ${lv.master ? "the next Master level" : "level " + (lv.level + 1)}` : "Max level: prestige to start again with a new emblem."} · ${me.xp.toLocaleString()} XP in total</div>
+      <div class="mini">${lv.need ? `${lv.into.toLocaleString()} / ${lv.need.toLocaleString()} XP to ${lv.master ? "the next Master level" : "level " + (lv.level + 1)}` : "Top level"} · ${me.xp.toLocaleString()} XP in total</div>
     </div><div class="me-actions">${prestigeBtn}<button type="button" class="btn" data-act="report">Report a race</button>
       <button type="button" class="btn ghost" data-act="upload">Upload race files</button>
       <button type="button" class="btn ghost" data-act="profile" data-id="${me.id}">My profile</button></div></div>
@@ -793,13 +802,71 @@ function raceLine(r, openable) {
 // (Challonge imports keep their played date, so they stay below everything sent in since)
 const sentAt = r => (!r.imported && Date.parse(r.created_at)) || r.at;
 const bySent = () => L.races.slice().sort((a, b) => sentAt(b) - sentAt(a));
+// prestige is automatic, and every prestige-up goes in the race feed (Robby 2026-12-22, option D)
+function prestigeEvents() {
+  const ev = [];
+  for (const p of L.P.values()) if (!p.hidden && p.unlocks) p.unlocks.forEach((at, n) => { if (n >= 1 && at) ev.push({ p, n, at: (p.unlocksSent && p.unlocksSent[n]) || at }); });
+  return ev.sort((a, b) => b.at - a.at);
+}
+function prestigeRank(n) {
+  const R = CORE.levelRules(CFG), master = n > R.maxPrestige;
+  const rank = master ? CORE.MASTER : CORE.PRESTIGES[n];
+  return { master, rank, fake: { prestige: Math.min(n, R.maxPrestige), level: 1, master, masterLevel: 1, rank } };
+}
+function prestigeLine(e) {
+  const { master, rank, fake } = prestigeRank(e.n);
+  return `<div class="feed-row prest"><span class="mini when">${fmtWhen(e.at)}</span><div class="what">${emblem(fake, 26)}` +
+    `<span>${who(e.p, { size: 18, noEmblem: true })} ${master ? `became a <b style="color:${rank.colour}">${esc(rank.name)}</b>` : `reached <b style="color:${rank.colour}">Prestige ${e.n} · ${esc(rank.name)}</b>`}</span></div></div>`;
+}
 function renderRaces() {
   $("report-casual").hidden = !(me || isOrg);
   const mb = $("mine-only");
   if (mb) { mb.hidden = !me; mb.setAttribute("aria-pressed", String(!!(me && mineOnly))); }
   const list = bySent().filter(r => gameOf(r) === curGame).filter(r => !(me && mineOnly) || r.results.some(x => x.player_id === me.id)).slice(0, 15);
-  $("race-feed").innerHTML = list.map(r => raceLine(r, true) + (openRace === r.id ? raceDetail(r) : "")).join("") ||
+  // prestige-ups since the oldest race shown, in among the races by time
+  const oldest = list.length ? sentAt(list[list.length - 1]) : 0;
+  // (and the 3 newest of the last 30 days, so a prestige-up doesn't drop off the feed at once)
+  const ev = prestigeEvents().filter(e => !(me && mineOnly) || e.p.id === me.id).filter((e, i) => e.at >= oldest || (i < 3 && e.at > Date.now() - 30 * 864e5));
+  const rows = list.map(r => ({ t: sentAt(r), html: raceLine(r, true) + (openRace === r.id ? raceDetail(r) : "") }))
+    .concat(ev.map(e => ({ t: e.at, html: prestigeLine(e) }))).sort((a, b) => b.t - a.t);
+  $("race-feed").innerHTML = rows.map(x => x.html).join("") ||
     `<div class="feed-row"><span class="none">No races yet.</span></div>`;
+}
+// a "Prestige up!" card the first time you open the site after going up (or after prestige became automatic)
+let prestigeShownFor = null;
+function prestigeCheck() {
+  if (!me || prestigeShownFor === me.id) return;
+  prestigeShownFor = me.id;
+  const key = "madness-prestige-seen-" + me.id, R = CORE.levelRules(CFG);
+  let seen = null;
+  try { seen = localStorage.getItem(key); } catch (e) { /* no storage: compare with the old button's choice */ }
+  const was = seen != null ? +seen : (me.prestige | 0);
+  const now = me.lv.master ? R.maxPrestige + 1 : me.lv.prestige;
+  try { localStorage.setItem(key, String(now)); } catch (e) { /* fine */ }
+  if (now > was) showPrestigeUp(now);
+}
+function showPrestigeUp(n) {
+  const { master, rank, fake } = prestigeRank(n);
+  const el = document.createElement("div");
+  el.className = "pup";
+  el.innerHTML = `<canvas></canvas><div class="pup-card" role="dialog" aria-label="Prestige up">${emblem(fake, 96)}<b>Prestige up!</b>` +
+    `<span>${master ? `You're a <b style="color:${rank.colour}">${esc(rank.name)}</b>` : `You're now <b style="color:${rank.colour}">Prestige ${n} · ${esc(rank.name)}</b>`}</span>` +
+    `<small>Back to level 1 with a new emblem. Your XP, rating and stats stay.</small><button type="button" class="btn">Nice!</button></div>`;
+  document.body.appendChild(el);
+  el.querySelector("button").addEventListener("click", () => el.remove());
+  el.addEventListener("click", e => { if (e.target === el) el.remove(); });
+  el.querySelector("button").focus();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = el.querySelector("canvas"), x = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = [rank.colour, "#f2dc28", "#ffffff", "#ff4d5e", "#3d8bfd"];
+  const bits = Array.from({ length: 160 }, () => ({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 14, vy: -Math.random() * 12 - 4, r: Math.random() * 6 + 3, c: cols[Math.random() * 5 | 0], a: Math.random() * 6 }));
+  let t = 0;
+  (function step() {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += .35; b.a += .2; x.save(); x.translate(b.x, b.y); x.rotate(b.a); x.fillStyle = b.c; x.fillRect(-b.r, -b.r / 2, b.r * 2, b.r); x.restore(); }
+    if (++t < 130 && el.isConnected) requestAnimationFrame(step); else x.clearRect(0, 0, c.width, c.height);
+  })();
 }
 
 // a race opened from Latest races: every driver's place, score, time and car, and where it came from
@@ -815,6 +882,45 @@ const carName = car => isCustomCar(car) ? String(car).slice(7) : CAR_NAMES[Strin
 const CAR_LIST = [["vppanozgt", 12], ["vpmustang99", 14], ["vppanoz", 12], ["vpbug", 15], ["vpbullet", 16], ["vpford", 16],
   ["vpcaddie", 13], ["vpcop", 12], ["vpbus", 15], ["vpsemi", 12], ["vpmtruck", 18], ["vppanozirt", 12],
   ["vpdisco", 50], ["vpredcar", 12], ["vphavoc", 184]];
+// MM2: every car and paint of the Madness Crew RV6 pack, [id, name, paint names in menu order]. Pictures are cut from the
+// colour list's tiles and turned to face right like MM1's: img/cars/mm2_<id>_<paint-1>.png (Robby 2026-12-22)
+const MM2_CARS = [
+  ["vpauditt", "Audi TT", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28"]],
+  ["vpdb7", "Aston Martin DB7", ["Islay", "Sutherland Red", "Mendip", "Chiltern", "Scorcher", "6", "7", "8", "9", "10", "11", "12", "13", "14", "Purple", "Rosegold", "Amethyst Red", "Buckinghamshire Green", "Cognac", "Lindisfarn Gold", "Suffolk Red", "Xenon Grey"]],
+  ["vpcoop", "Classic Mini", ["Flame Red", "British Racing Green", "Volcano", "Tahiti Blue", "Spoon!", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"]],
+  ["vpcoop2k", "New Mini Cooper", ["Racing Green", "Sienna", "Laser Blue", "Tech Silver", "Gumdrop", "Eden Green", "Chili Red", "Dolo Blue", "Black", "10", "11", "12", "13"]],
+  ["vpbug", "New Beetle", ["Yellow", "Blue", "Silver", "Red", "Green", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "Fati Orange", "Midnight Purple", "Tiger", "Yellow", "Mocha", "36"]],
+  ["vpvwcup", "New Beetle RSi", ["Reflex", "Vapor", "Silver", "Cup", "Emon", "Angel", "MSN", "Panek", "Green", "Cup '99", "Lupo", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22"]],
+  ["vpdune", "New Beetle Dune", ["Green", "Yellow", "Blue", "Purple", "Meow", "Matomow", "7", "8", "9", "10", "11", "12", "13", "14", "Cherry", "Coral", "Cream", "18", "19"]],
+  ["vpcab", "London Cab", ["Black", "Bathtub Floral", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"]],
+  ["vp4x4", "LTV", ["Camo", "Olive", "Sand", "Snow", "Hippie", "6", "7", "Love", "Storm", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28"]],
+  ["vpcentury", "Freightliner", ["Blue", "Black", "Orange", "White", "Red", "Grey", "Tan", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "Giga Green", "Midnight Purple", "Midnight Mint", "Navy Blueish", "Abyssal Blue", "Hot Pink", "Light Pink", "Olive", "Teal", "28"]],
+  ["vpford", "Ford F-350", ["Blue", "Black", "Green", "Red", "White", "Tan", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "Giga Green", "Orange"]],
+  ["vpddbus", "Double-decker Bus", ["Red", "Blue", "Green", "Groovy", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"]],
+  ["vpbus", "City Bus", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "A", "B"]],
+  ["vpmustang99", "Mustang GT", ["Yellow", "Green", "White", "Red", "Black", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "Blue", "Ice Blue", "Violet", "Royal Blue"]],
+  ["vpbullet", "Mustang Fastback", ["Grn", "Blue", "Red", "Wht", "Chrome", "Highland", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "Lucifer #13", "Midnight Purple", "26", "27", "28", "29", "30", "Snow White", "Yellow Bullet", "Yellow Stars"]],
+  ["vpcaddie", "Cadillac Eldorado", ["Crimson Pearl", "Blue", "Polo Green", "Gold", "Chrome Yellow", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "Ice Blue", "Giga Green", "Copper", "Denim", "Lime", "Orchid", "Red with White Stripe", "Tyrian Purple"]],
+  ["vppanoz", "Panoz Roadster", ["Yel", "Silver", "Blue", "Red", "Purple", "Green", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "Mocha Mist", "Giga Test", "Gigalikedit", "Donutmobile"]],
+  ["vppanozgt", "Panoz GTR-1", ["Decals", "Purple", "Red", "Yellow", "Shadow", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "Fati Orange", "Midnight Purple", "Cherry Cola", "Midnight Mint", "Peridot", "Blue Flames", "Navy Blueish"]],
+  ["vpcop", "Police Cruiser", ["San Francisco", "London", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "Moronville PD"]],
+  ["vpsemi", "LaFrance Fire Truck", ["Red", "Yellow", "Green", "Dalmatian", "5", "6", "7", "8", "9", "10", "Black", "Brown", "13", "Lime", "Mint"]],
+  ["vpeagle", "Silver Eagle Fire Truck", ["Red", "Yellow", "Green", "Dalmatian", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"]],
+  ["vpcaddie59", "'59 Cadillac", ["Flamingo Pink", "Brenton Blue", "Hampton Green", "Beaumont Beige", "Old Kitty", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17"]],
+  ["vpmtruck", "Monster Truck", ["Yellow", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21"]],
+  ["vpredcar", "Red Rocket", ["Red", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21"]],
+  ["vpdisco", "Disco Ball", ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "17", "18", "19", "American Football", "21", "Volleyball", "23", "Golf Ball", "Bowling Ball", "26", "Bouncy Ball", "Marble", "Helmet", "30", "31", "32", "33", "34", "Tie-Dye", "Earth", "Death Star", "Smiley Emoji", "Eyeball", "Glazed Donut", "Meatball", "Watermelon", "Valentine", "St Patrick's Day", "Easter Egg", "Fourth of July", "Fall Leaves", "Jack-o'-Lantern", "49", "Snow Globe"]],
+  ["vpmoonrover", "Moon Rover", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o"]]];
+const MM2_CAR_LIST = MM2_CARS.map(([id, , names]) => ["mm2_" + id, names.length]);
+const PAINT_NAMES = {};
+for (const [id, name, names] of MM2_CARS) { CAR_NAMES["mm2_" + id] = name; PAINT_NAMES["mm2_" + id] = names; }
+const carListFor = g => g === "mm2" ? MM2_CAR_LIST : CAR_LIST;
+const hasPicker = g => g === "mm1" || g === "mm2";
+const carGame = car => String(car).startsWith("mm2_") ? "mm2" : "mm1";
+const paintLabel = (model, k) => { const n = (PAINT_NAMES[model] || [])[k]; return `Paint ${k + 1}${n && n !== String(k + 1) && n !== String(k) ? " · " + n : ""}`; };
+// MM2 cars typed in by name before there were pictures: they show that car's first paint
+const MM2_ALIAS = {"audi tt": "mm2_vpauditt", "aston martin db7": "mm2_vpdb7", "db7": "mm2_vpdb7", "mini cooper": "mm2_vpcoop", "classic mini": "mm2_vpcoop", "mini cooper 2k": "mm2_vpcoop2k", "new mini cooper": "mm2_vpcoop2k", "new beetle": "mm2_vpbug", "beetle": "mm2_vpbug", "vwcuprsi": "mm2_vpvwcup", "new beetle rsi": "mm2_vpvwcup", "vw dune buggy": "mm2_vpdune", "new beetle dune": "mm2_vpdune", "london cab": "mm2_vpcab", "land rover": "mm2_vp4x4", "ltv": "mm2_vp4x4", "light tactical vehicle": "mm2_vp4x4", "freightliner": "mm2_vpcentury", "ford f-350": "mm2_vpford", "double-decker bus": "mm2_vpddbus", "city bus": "mm2_vpbus", "mustang gt": "mm2_vpmustang99", "mustang fastback": "mm2_vpbullet", "cadillac eldorado": "mm2_vpcaddie", "panoz roadster": "mm2_vppanoz", "panoz gtr-1": "mm2_vppanozgt", "police cruiser": "mm2_vpcop", "caddie59": "mm2_vpcaddie59", "'59 cadillac": "mm2_vpcaddie59", "monster truck": "mm2_vpmtruck", "red rocket": "mm2_vpredcar", "disco ball": "mm2_vpdisco", "moon rover": "mm2_vpmoonrover"};
+const aliasPic = car => isCustomCar(car) ? MM2_ALIAS[String(car).slice(7).trim().toLowerCase()] : null;
 // the stock car's paints in order (paint k = car number STOCK_NUMS[k]); its picker asks for the number (Robby 2026-12-12)
 const STOCK_NUMS = ["0","00","1","01","2","02","3","03","4","04","5","05","6","06","7","07","8","08","9","09","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","106","107","108","109","110","111","112","113","116","117","118","120","122","130","131","133","135","141","169","178","188","193","204","222","223","224","303","333","339","373","395","404","429","458","505","542","550","555","556","600","602","606","666","707","711","712","778","808","909","911","914","961","990","1163","1245","1386","1427","1560","1588","1776","1946","1996","1998","2000","2012","2222","2296","8510","9811"];
 function stockPaints(q, cur) {
@@ -824,22 +930,29 @@ function stockPaints(q, cur) {
   if (!hits.length) return `<div class="mini">No stock car paint has number ${esc(q)}.</div>`;
   return hits.map(([n, k]) => `<button type="button" class="cp pt${cur === "vphavoc_" + k ? " on" : ""}" data-act="r-carpaint" data-c="vphavoc_${k}" aria-label="Number ${n}"><img src="img/cars/vphavoc_${k}.png" alt=""><span>#${n}</span></button>`).join("");
 }
+const carTitle = car => { const m = String(car).match(/^(.*)_(\d+)$/); return m && PAINT_NAMES[m[1]] ? `${carName(car)} · ${paintLabel(m[1], +m[2])}` : carName(car); };
 // a car's picture; a custom car, or one with no picture (a mod car the game sent), shows its name instead
-const carImg = (car, cls) => isCustomCar(car) ? `<span class="carchip ${cls || "rcar"}" title="${esc(carName(car))}">${esc(carName(car))}</span>`
-  : `<img class="${cls || "rcar"}" src="img/cars/${esc(car)}.png" alt="${esc(carName(car))}" title="${esc(carName(car))}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'carchip '+this.className,textContent:this.alt}))">`;
+const carImg = (car, cls) => aliasPic(car) ? `<img class="${cls || "rcar"}" src="img/cars/${aliasPic(car)}_0.png" alt="${esc(carName(car))}" title="${esc(carName(car))}" loading="lazy">`
+  : isCustomCar(car) ? `<span class="carchip ${cls || "rcar"}" title="${esc(carName(car))}">${esc(carName(car))}</span>`
+  : `<img class="${cls || "rcar"}" src="img/cars/${esc(car)}.png" alt="${esc(carName(car))}" title="${esc(carTitle(car))}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'carchip '+this.className,textContent:this.alt}))">`;
 function raceDetail(r) {
   const t = r.tournament_id && D.tournaments.find(x => x.id === r.tournament_id);
   const by = r.entered_by && [...L.P.values()].find(p => p.user_id === r.entered_by);
-  const scores = r.results.some(x => x.score != null), times = r.results.some(x => x.time_ms), cars = r.results.some(x => x.car);
+  const scores = r.results.some(x => x.score != null), times = r.results.some(x => x.time_ms), cars = r.results.some(x => x.car), teams = r.results.some(x => x.team);
   const rows = r.results.slice().sort((a, b) => a.place - b.place).map(x => `<tr${me && x.player_id === me.id ? ` class="mine"` : ""}>` +
     `<td>${x.dnf ? `<span class="dnf">DNF</span>` : placeChip(x.place, 0)}</td><td>${P(x.player_id) && !P(x.player_id).hidden ? who(P(x.player_id), { size: 18 }) : esc(nameOf(x.player_id))}</td>` +
+    (teams ? `<td>${x.team ? `<span class="teamchip ${x.team}">${x.team === "cops" ? "Cops" : "Robbers"}</span>` : ""}</td>` : "") +
     (scores ? `<td class="num">${x.score != null ? x.score : "–"}</td>` : "") +
     (times ? `<td class="num">${x.time_ms ? fmtTime(x.time_ms) : "–"}</td>` : "") +
     (cars ? `<td>${x.car ? carImg(x.car) : ""}</td>` : "") + `</tr>`).join("");
   const facts = [t ? t.name : "Casual race", fmtWhen(r.at), by ? `entered by ${esc(by.name)}` : "", r.source === "game" ? "sent by the game" : r.imported ? "from Challonge" : "",
     r.counted ? "counted" : "waiting to be verified"].filter(Boolean);
-  return `<div class="race-detail"><div class="tw"><table class="rtable"><thead><tr><th>Place</th><th>Driver</th>${scores ? `<th class="num">Score</th>` : ""}${times ? `<th class="num">Time</th>` : ""}${cars ? `<th>Car</th>` : ""}</tr></thead>` +
-    `<tbody>${rows}</tbody></table></div><p class="mini">${facts.join(" · ")}</p></div>`;
+  const tot = teams ? r.results.reduce((t, x) => { if (x.team) t[x.team] = (t[x.team] || 0) + (x.score || 0); return t; }, {}) : null;
+  const teamLine = tot ? `<p class="teamsum"><span class="teamchip cops">Cops ${(tot.cops || 0).toLocaleString()}</span> <span class="teamchip robbers">Robbers ${(tot.robbers || 0).toLocaleString()}</span> ` +
+    `<b>${(tot.cops || 0) === (tot.robbers || 0) ? "Level" : ((tot.cops || 0) > (tot.robbers || 0) ? "Cops" : "Robbers") + " win"}</b></p>` : "";
+  const shot = goodShot(r.shot) ? `<a class="rshot" href="${esc(r.shot)}" target="_blank" rel="noopener"><img src="${esc(r.shot)}" alt="Screenshot of the result" loading="lazy"></a>` : "";
+  return `<div class="race-detail">${teamLine}<div class="tw"><table class="rtable"><thead><tr><th>Place</th><th>Driver</th>${teams ? "<th>Team</th>" : ""}${scores ? `<th class="num">Score</th>` : ""}${times ? `<th class="num">Time</th>` : ""}${cars ? `<th>Car</th>` : ""}</tr></thead>` +
+    `<tbody>${rows}</tbody></table></div>${shot}<p class="mini">${facts.join(" · ")}</p></div>`;
 }
 
 // ---------------------------------------------------------------- seasons
@@ -921,6 +1034,7 @@ function renderProfile() {
   const p = openP && P(openP);
   if (!p || p.hidden) { s.hidden = true; return; }
   s.hidden = false;
+  if (rivalB && P(rivalB)) { s.innerHTML = rivalryHtml(p, P(rivalB)); return; }
   const lv = p.lv;
   const rated = drivers().filter(x => x.races >= (CFG.ladderMinRaces || 3)).sort((a, b) => b.ratingValue - a.ratingValue);
   const rank = rated.indexOf(p) + 1;
@@ -940,6 +1054,7 @@ function renderProfile() {
       <div class="stat"><b>${p.races ? p.ratingValue : "–"}</b><span>rating, all games (peak ${peak || "–"})</span></div>
       <div class="stat"><b>${p.races}</b><span>games played</span><small>${esc(GAMES[curGame].short)}: ${statOf(p, "race").races} Races · ${statOf(p, "cnr").races} CNR</small></div>
       <div class="stat"><b>${wlText(p)}</b><span>won–lost vs other drivers${wlOf(p).pct != null ? ` (${wlOf(p).pct}%)` : ""}</span></div>
+      ${(o => o.w + o.l ? `<div class="stat"><b>${rec(o.w, o.l)}</b><span>1v1 record</span><small>2-player games and bracket matches</small></div>` : "")([...p.h2h.values()].reduce((s, h) => ({ w: s.w + h.mw, l: s.l + h.ml }), { w: 0, l: 0 }))}
       <div class="stat"><b>${p.wins}</b><span>wins</span></div>
       <div class="stat"><b>${p.podiums}</b><span>podiums</span></div>
       <div class="stat"><b>${p.beaten}</b><span>drivers beaten</span></div>
@@ -997,12 +1112,59 @@ function rivalHtml(p) {
     `${r.mw + r.ml ? ` · 1v1 matches ${rec(r.mw, r.ml)}` : ""}</span></div>`;
 }
 
+// the rivalry page (Robby 2026-12-22, option B): every race two drivers had together, W or L, streaks, by game
+let rivalB = null, rivalGame = "all";
+const RIVAL_GAMES = [["all", "All games"], ["mm1", "MM1"], ["mm2", "MM2"], ["mtm", "Monster Truck"]];
+const inRivalGame = (r, g) => g === "all" || (g === "mtm" ? gameOf(r).startsWith("mtm") : gameOf(r) === g);
+function rivalryHtml(a, b) {
+  const both = L.races.filter(r => r.counted && r.results.some(x => x.player_id === a.id) && r.results.some(x => x.player_id === b.id));
+  const games = RIVAL_GAMES.filter(([g]) => g === "all" || both.some(r => inRivalGame(r, g)));
+  if (!games.some(([g]) => g === rivalGame)) rivalGame = "all";
+  const races = both.filter(r => inRivalGame(r, rivalGame)).sort((x, y) => x.at - y.at).map(r => {
+    const ra = r.results.find(x => x.player_id === a.id), rb = r.results.find(x => x.player_id === b.id);
+    const ka = ra.dnf ? 1000 : ra.place, kb = rb.dnf ? 1000 : rb.place;
+    return { r, ra, rb, res: ka < kb ? "W" : ka > kb ? "L" : "T" };
+  });
+  const w = races.filter(x => x.res === "W").length, l = races.filter(x => x.res === "L").length, t = races.length - w - l;
+  // longest run of wins for each driver (a tie ends a run), and the run going on now
+  const best = { W: null, L: null };
+  let run = 0, from = 0, last = null;
+  races.forEach((x, i) => {
+    if (x.res === last) run++; else { last = x.res; run = 1; from = i; }
+    if (last !== "T" && (!best[last] || run > best[last].n)) best[last] = { n: run, from: races[from].r.at, to: x.r.at };
+  });
+  const span = s => s ? (s.n > 1 ? `${fmtDate(s.from)} – ${fmtDate(s.to)}` : fmtDate(s.from)) : "";
+  const cur = last && last !== "T" ? `${run} ${last === "W" ? "win" : "loss"}${run === 1 ? "" : last === "W" ? "s" : "es"} for ${esc(a.name)}` : last === "T" ? "last race was a tie" : "–";
+  const h = a.h2h.get(b.id);
+  const place = x => x.dnf ? `<span class="chip dnf">DNF</span>` : ord(x.place);
+  const rows = races.slice().reverse().map(x => {
+    const t = x.r.tournament_id && D.tournaments.find(y => y.id === x.r.tournament_id);
+    const score = x.ra.score != null && x.rb.score != null ? ` <small>${x.ra.score}</small>` : "";
+    const scoreB = x.ra.score != null && x.rb.score != null ? ` <small>${x.rb.score}</small>` : "";
+    return `<tr><td>${fmtDate(x.r.at)}</td><td>${esc(GAMES[gameOf(x.r)] ? GAMES[gameOf(x.r)].short : gameOf(x.r))}</td>` +
+      `<td>${esc(x.r.mode || "")}${x.r.race_name ? ` · ${esc(x.r.race_name)}` : ""}<small class="rv-where">${esc(x.r.city || "")}${t ? ` · ${esc(t.name)}` : ""} · ${x.r.results.length} players</small></td>` +
+      `<td class="num">${place(x.ra)}${score}</td><td class="num">${place(x.rb)}${scoreB}</td><td><span class="rv-res ${x.res}">${x.res}</span></td></tr>`;
+  }).join("");
+  return `<div class="sec-head"><h2>Rivalry</h2><button type="button" class="btn ghost small" data-act="rival-back">Back to ${esc(a.name)}</button></div>
+  <div class="card">
+    <div class="rv-top"><div>${who(a, { size: 40 })}<b class="rv-n">${w}</b></div><span class="rv-vs">vs</span><div>${who(b, { size: 40 })}<b class="rv-n">${l}</b></div></div>
+    <p class="mini rv-sub">${races.length} ${races.length === 1 ? "race" : "races"} together${t ? ` · ${t} ${t === 1 ? "tie" : "ties"}` : ""}${h && (h.mw + h.ml) && rivalGame === "all" ? ` · 1v1 matches ${rec(h.mw, h.ml)}` : ""}</p>
+    <div class="rtiles">
+      <div class="rtile"><span class="mini">${esc(a.name)}'s longest win streak</span><b>${best.W ? best.W.n : 0}</b><small>${span(best.W)}</small></div>
+      <div class="rtile"><span class="mini">${esc(b.name)}'s longest win streak</span><b>${best.L ? best.L.n : 0}</b><small>${span(best.L)}</small></div>
+      <div class="rtile"><span class="mini">Right now</span><b>${last && last !== "T" ? run : "–"}</b><small>${cur}</small></div>
+    </div>
+    ${games.length > 2 ? `<div class="tabs rv-games" role="tablist">${games.map(([g, n]) => `<button type="button" role="tab" data-act="rival-game" data-g="${g}" aria-selected="${g === rivalGame}">${n}</button>`).join("")}</div>` : ""}
+    ${races.length ? `<div class="tw"><table class="rtable rv-log"><thead><tr><th>When</th><th>Game</th><th>Race</th><th class="num">${esc(a.name)}</th><th class="num">${esc(b.name)}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="mini">No races together in this game.</p>`}
+  </div>`;
+}
+const fmtDate = t => new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
 function h2hHtml(p) {
   const all = [...p.h2h.values()].filter(h => P(h.id) && !P(h.id).hidden).sort((a, b) => b.races - a.races || (b.mw + b.ml) - (a.mw + a.ml));
   if (!all.length) return "";
   const shown = h2hAll ? all : all.slice(0, 5);
-  return `<div><h4>Head-to-head</h4><div class="tw"><table class="h2h"><thead><tr><th>Against</th><th class="num">Races together</th><th class="num">Won–lost</th><th class="num">1v1 matches</th></tr></thead><tbody>` +
-    shown.map(h => `<tr${p.rival && p.rival.id === h.id ? ` class="is-rival"` : ""}><td>${who(P(h.id), { size: 18 })}</td><td class="num">${h.races}</td><td class="num">${rec(h.w, h.l)}</td><td class="num">${h.mw + h.ml ? rec(h.mw, h.ml) : "–"}</td></tr>`).join("") +
+  return `<div><h4>Head-to-head</h4><div class="tw"><table class="h2h"><thead><tr><th>Against</th><th class="num">Races together</th><th class="num">Won–lost</th><th class="num">1v1 matches</th><th></th></tr></thead><tbody>` +
+    shown.map(h => `<tr${p.rival && p.rival.id === h.id ? ` class="is-rival"` : ""}><td>${who(P(h.id), { size: 18 })}</td><td class="num">${h.races}</td><td class="num">${rec(h.w, h.l)}</td><td class="num">${h.mw + h.ml ? rec(h.mw, h.ml) : "–"}</td><td><button type="button" class="btn ghost small" data-act="rival" data-id="${h.id}" title="Every race against ${esc(nameOf(h.id))}">Races</button></td></tr>`).join("") +
     `</tbody></table></div>${all.length > 5 ? `<button type="button" class="btn ghost small" data-act="h2h-all">${h2hAll ? "Show top 5" : `Show all ${all.length}`}</button>` : ""}</div>`;
 }
 
@@ -1072,7 +1234,7 @@ function renderRecords() {
 function renderRanks() {
   const x = CFG.xp, R = CORE.levelRules(CFG);
   const fake = (prestige, level, master) => ({ prestige, level, master, masterLevel: 1, rank: master ? CORE.MASTER : CORE.PRESTIGES[prestige] });
-  const lvl = [1, 11, 21, 31, 41].map(l => `<div class="embrow">${emblem(fake(0, l), 40)}<span>Levels ${l}–${Math.min(l + 9, R.max)}</span></div>`).join("");
+  const lvl = [1, 11, 21, 31, 41].map(l => `<div class="embrow">${emblem(fake(0, l), 40)}<span>Levels ${l}–${l === 41 ? R.max : Math.min(l + 9, R.max)}</span></div>`).join("");
   const pres = CORE.PRESTIGES.slice(1).map((p, i) => `<div class="embrow">${emblem(fake(i + 1, 1), 40)}<span style="color:${p.colour}">P${i + 1} ${esc(p.name)}</span></div>`).join("") +
     `<div class="embrow">${emblem(fake(R.maxPrestige, R.max, true), 40)}<span style="color:${CORE.MASTER.colour}">${CORE.MASTER.name}</span></div>`;
   const titles = CORE.LEVEL_TITLES.map(([l, t]) => `<li><b>${l}</b> ${esc(t)}</li>`).join("");
@@ -1085,7 +1247,7 @@ function renderRanks() {
     <p class="mini">Only races with 2 or more drivers that an organiser has verified count. XP never goes down.</p></div>
   <div class="card"><h3 class="h3">Levels</h3><p class="mini">${R.max} levels, ${R.perPrestige.toLocaleString()} XP from 1 to ${R.max} (about ${Math.round(R.perPrestige / 300)} races). Each level costs a bit more than the last.</p>
     <ul class="titles">${titles}</ul><div class="embs">${lvl}</div></div>
-  <div class="card"><h3 class="h3">Prestige</h3><p class="mini">At level ${R.max} you can prestige: back to level 1 with a new emblem and your name in the prestige colour. Extra XP carries over. After prestige ${R.maxPrestige} at level ${R.max} you become a ${CORE.MASTER.name} and keep earning Master levels every ${R.masterStep.toLocaleString()} XP.</p>
+  <div class="card"><h3 class="h3">Prestige</h3><p class="mini">At level ${R.max} you prestige automatically: back to level 1 with a new emblem and your name in the prestige colour. Extra XP carries over. After prestige ${R.maxPrestige} at level ${R.max} you become a ${CORE.MASTER.name} and keep earning Master levels every ${R.masterStep.toLocaleString()} XP.</p>
     <div class="embs">${pres}</div></div>`;
 }
 
@@ -1261,7 +1423,7 @@ function renderAll() {
   note.hidden = !store.demo;
   if (store.demo) note.innerHTML = `<b>Demo mode.</b> ${store.history ? "This is the real Madness Crew history from Challonge, so you can check it before going live. Anything you add here is just for testing." : "These drivers are crew names but the races are made up, so you can try everything."} Pick someone in <i>Try as</i> (top right) to sign up and report races; tick <i>organiser</i> to verify races and run tournaments. Changes stay in this browser only. <button type="button" class="btn ghost small" data-act="demo-reset">Reset demo</button> To go live, follow <code>LEAGUE-SETUP.md</code>.`;
   $("find-names").innerHTML = drivers().sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${esc(p.name)}"></option>`).join("");
-  renderAccount(); renderMe(); renderLadder(); renderH2H(); renderHow(); renderTourList(); renderRaces(); renderSeasons(); renderProfile(); renderRecords(); renderRanks(); renderOrganiser();
+  renderAccount(); renderMe(); prestigeCheck(); renderLadder(); renderH2H(); renderHow(); renderTourList(); renderRaces(); renderSeasons(); renderProfile(); renderRecords(); renderRanks(); renderOrganiser();
 }
 
 // ---------------------------------------------------------------- dialogs
@@ -1334,9 +1496,11 @@ function reportDialog(opt) {
   if (old) Object.assign(opt, { t: old.tournament_id, key: old.match_key || undefined, round: old.round || undefined, heat: old.heat || undefined });
   const t = opt.t ? D.tournaments.find(x => x.id === opt.t) : null;
   const fixed = !!opt.players || !!(old && old.match_key);
-  order = old ? old.results.map(x => ({ id: x.player_id, dnf: !!x.dnf, score: x.score != null ? String(x.score) : "", car: x.car || "" }))
+  order = old ? old.results.map(x => ({ id: x.player_id, dnf: !!x.dnf, score: x.score != null ? String(x.score) : "", car: x.car || "", team: x.team || "" }))
     : (opt.players || (me ? [me.id] : [])).map(id => ({ id, dnf: false, score: "", car: "" }));
   pickI = null;
+  teamsOn = !!(old && old.results.some(x => x.team));
+  shotBlob = null; shotDrop = false;
   const st = (t && t.settings) || {};
   repGame = old ? gameOf(old) : t ? "mm1" : curGame;
   const gc = () => gameCfg(repGame);
@@ -1346,14 +1510,18 @@ function reportDialog(opt) {
   openDialog(old ? "Edit race" : "Report a race", `<p class="mini">${esc(title)}. <span id="r-how"></span>${opt.key ? " One race per report; report again for the next race of a best-of." : ""}</p>
     <div class="row">${t ? "" : `<label>Game <select id="r-game">${GKEYS.map(k => `<option value="${k}"${k === repGame ? " selected" : ""}>${esc(GAMES[k].short)} · ${esc(GAMES[k].name)}</option>`).join("")}</select></label>`}
     <label><span id="r-place">${esc(gc().place)}</span> ${sel("r-city", gc().cities, st.city || gc().cities[0])}</label><label>Mode ${sel("r-mode", gc().modes, st.mode || gc().modes[0])}</label>
-    <label id="r-race-w">Race <select id="r-race"></select></label><label id="r-other-w">Race name <input id="r-other" maxlength="60" placeholder="e.g. Lakefront 77"></label>
+    <label id="r-race-w">Race <input id="r-race" list="r-races" maxlength="60" autocomplete="off" placeholder="Type or pick a race (optional)"><datalist id="r-races"></datalist></label>
     <label>Played <input type="datetime-local" id="r-when" value="${now}"></label></div>
+    <div class="row" id="r-teams-w" hidden><label class="mini"><input type="checkbox" id="r-teams"${teamsOn ? " checked" : ""}> Team game: Cops vs Robbers</label></div>
     <ol class="order" id="r-order"></ol>
+    <div class="teamsum" id="r-teamsum"></div>
     <div class="carpick" id="r-carpick" hidden></div>
     ${fixed ? "" : `<div class="row"><input id="r-find" list="r-names" maxlength="32" autocomplete="off" placeholder="Type a driver's name" aria-label="Driver's name"><datalist id="r-names"></datalist>
       <button type="button" class="btn small" data-act="r-addnew">Add driver</button></div>
       <p class="mini">Pick a name from the list as you type. A name that isn't on the League yet is added as a new driver. Tap "+ car" to pick each driver's car.</p>`}
-    <label class="block">Note (optional) <input id="r-note" maxlength="120"></label>
+    <div class="row r-extra"><label class="block">Note (optional) <input id="r-note" maxlength="120"></label>
+    <label class="block">Screenshot (optional) <input type="file" id="r-shot" accept="image/*"></label></div>
+    <div id="r-shotprev" class="shotprev">${old && goodShot(old.shot) ? `<img src="${esc(old.shot)}" alt="Screenshot"><label class="mini"><input type="checkbox" id="r-shotdrop"> Remove this screenshot</label>` : ""}</div>
     ${old ? `<p class="mini">Saving replaces the old result, and the change goes in the Organiser change log.</p>` : isOrg ? "" : `<p class="mini">An organiser has to verify it before it counts.</p>`}`, old ? "Save changes" : "Save race", async () => {
     if (order.length < 2) throw new Error("A race needs at least 2 drivers.");
     // names typed in as new: make those drivers now (organisers only), then save as usual
@@ -1372,13 +1540,25 @@ function reportDialog(opt) {
       const s = order.map(o => ({ ...o, score: Math.round(+o.score) })).sort((a, b) => b.score - a.score);
       if (opt.key && s.length === 2 && s[0].score === s[1].score) throw new Error("The scores are level. A bracket match needs a winner.");
       rows = s.map(o => ({ player_id: o.id, place: 1 + s.filter(x => x.score > o.score).length, dnf: false, score: o.score, car: o.car || null }));
+      if (teamsUsed()) {
+        // team game (Robby 2026-12-22): everyone on the team with the higher total wins; level totals share 1st
+        if (order.some(o => o.team !== "cops" && o.team !== "robbers")) throw new Error("Put every player on Cops or Robbers.");
+        if (!order.some(o => o.team === "cops") || !order.some(o => o.team === "robbers")) throw new Error("Both teams need at least one player.");
+        const tot = teamTotals(), win = tot.cops === tot.robbers ? null : tot.cops > tot.robbers ? "cops" : "robbers";
+        const winners = s.filter(o => o.team === win).length;
+        rows = s.slice().sort((a, b) => (b.team === win) - (a.team === win) || b.score - a.score)
+          .map(o => ({ player_id: o.id, place: !win || o.team === win ? 1 : winners + 1, dnf: false, score: o.score, car: o.car || null, team: o.team }));
+      }
     } else {
       // finishers first, DNFs after them
       rows = order.filter(o => !o.dnf).concat(order.filter(o => o.dnf)).map((o, i) => ({ player_id: o.id, place: i + 1, dnf: o.dnf, car: o.car || null }));
     }
-    const raceSel = $("r-race").value;
-    const raceName = $("r-race-w").hidden && $("r-other-w").hidden ? null : (raceSel && raceSel !== "__other" ? raceSel : $("r-other").value.trim() || null);
+    // the race name is typed; the list only suggests (Robby 2026-12-22)
+    const raceName = $("r-race-w").hidden ? null : $("r-race").value.trim().slice(0, 60) || null;
     const fields = { game: repGame, city: $("r-city").value, mode: $("r-mode").value, race_name: raceName, played_at: new Date($("r-when").value).toISOString(), note: $("r-note").value.trim() || null };
+    // a screenshot of the result (Robby 2026-12-22): sent to Supabase Storage, its link kept on the race
+    if (shotBlob) fields.shot = await store.uploadShot(shotBlob);
+    else if (old && old.shot && shotDrop) fields.shot = null;
     if (old) {
       await store.update("races", { id: old.id }, fields);
       await store.remove("race_results", { race_id: old.id });
@@ -1398,14 +1578,13 @@ function reportDialog(opt) {
   const sync = () => {
     const mode = $("r-mode").value, city = $("r-city").value;
     byScore = st.scoring === "scores" || mode === "Cops & Robbers";
+    $("r-teams-w").hidden = mode !== "Cops & Robbers" || !!opt.key;
     $("r-how").textContent = byScore ? "Type each driver's score; the highest wins." : "Put the drivers in finishing order.";
     const track = gc().place === "Track";   // MTM: the track is the race
     const groups = !track && RACE_MODES.includes(mode) ? gameRaceGroups(repGame, city, mode) : [];
-    $("r-race").innerHTML = `<option value="">pick a race (optional)</option>` + groups.map(([g, names]) =>
-      (g ? `<optgroup label="${esc(g)}">` : "") + names.map(n => `<option>${esc(n)}</option>`).join("") + (g ? "</optgroup>" : "")).join("") +
-      `<option value="__other">Other: type a name…</option>`;
-    $("r-race-w").hidden = !groups.length;
-    $("r-other-w").hidden = track || !RACE_MODES.includes(mode) || (groups.length > 0 && $("r-race").value !== "__other");
+    const seen = new Set();
+    $("r-races").innerHTML = groups.map(([g, names]) => names.filter(n => !seen.has(n) && seen.add(n)).map(n => `<option value="${esc(n)}"${g ? ` label="${esc(g)}"` : ""}></option>`).join("")).join("");
+    $("r-race-w").hidden = track || !RACE_MODES.includes(mode);
     drawOrder(fixed);
   };
   if ($("r-find")) $("r-find").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addTyped(); } });
@@ -1416,32 +1595,69 @@ function reportDialog(opt) {
     $("r-place").textContent = g.place;
     $("r-city").innerHTML = g.cities.map(c => `<option>${esc(c)}</option>`).join("");
     $("r-mode").innerHTML = g.modes.map(c => `<option>${esc(c)}</option>`).join("");
-    for (const o of order) if (o.car && !isCustomCar(o.car) && repGame !== "mm1") o.car = "";
+    for (const o of order) if (o.car && !isCustomCar(o.car) && carGame(o.car) !== repGame) o.car = "";
     sync();
   });
   $("r-mode").addEventListener("change", sync);
-  $("r-race").addEventListener("change", () => { $("r-other-w").hidden = $("r-race").value !== "__other"; if (!$("r-other-w").hidden) $("r-other").focus(); });
+  $("r-teams").addEventListener("change", () => { teamsOn = $("r-teams").checked; drawOrder(fixed); });
+  $("r-shot").addEventListener("change", async e => {
+    const f = e.target.files && e.target.files[0];
+    shotBlob = null;
+    if (!f) { $("r-shotprev").innerHTML = ""; return; }
+    try {
+      shotBlob = await shrinkShot(f);
+      $("r-shotprev").innerHTML = `<img src="${URL.createObjectURL(shotBlob)}" alt="Screenshot to send"><span class="mini">${Math.round(shotBlob.size / 1024)} KB · sent when you save</span>`;
+    } catch (err) { e.target.value = ""; $("r-shotprev").innerHTML = `<span class="mini warn">That picture couldn't be opened.</span>`; }
+  });
+  $("r-shotprev").addEventListener("change", e => { if (e.target.id === "r-shotdrop") shotDrop = e.target.checked; });
   if (old) {
     // fill in what was saved
     if (old.city && gc().cities.includes(old.city)) $("r-city").value = old.city;
     if (old.mode && gc().modes.includes(old.mode)) $("r-mode").value = old.mode;
     sync();
-    if (old.race_name) {
-      if ([...$("r-race").options].some(o => o.value === old.race_name)) $("r-race").value = old.race_name;
-      else { $("r-race").value = "__other"; $("r-other").value = old.race_name; }
-      if (!$("r-race-w").hidden) $("r-other-w").hidden = $("r-race").value !== "__other";
-    }
+    if (old.race_name) $("r-race").value = old.race_name;
     $("r-when").value = new Date(old.at - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
     $("r-note").value = old.note || "";
     return;
   }
   sync();
 }
+// team Cops & Robbers (Robby 2026-12-22): each player's team, the totals, who wins
+let teamsOn = false, shotBlob = null, shotDrop = false;
+const teamsUsed = () => teamsOn && byScore && $("r-teams-w") && !$("r-teams-w").hidden;
+const teamTotals = () => order.reduce((t, o) => { if (o.team === "cops" || o.team === "robbers") t[o.team] += Math.round(+o.score) || 0; return t; }, { cops: 0, robbers: 0 });
+function drawTeamSum() {
+  const el = $("r-teamsum");
+  if (!el) return;
+  if (!teamsUsed()) { el.innerHTML = ""; return; }
+  const t = teamTotals();
+  el.innerHTML = `<span class="teamchip cops">Cops ${t.cops.toLocaleString()}</span> <span class="teamchip robbers">Robbers ${t.robbers.toLocaleString()}</span> ` +
+    `<span class="mini">${t.cops === t.robbers ? "Level: both teams share 1st." : (t.cops > t.robbers ? "Cops" : "Robbers") + " win: everyone on the team gets the win."} Tap a player's team to switch it.</span>`;
+}
+const SHOT_RE = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/race-shots\/[\w\/.-]+$/;
+const goodShot = u => !!u && (SHOT_RE.test(u) || (!LIVE && /^blob:/.test(u)));
+// a screenshot made smaller before it's sent: at most 1600 px across, JPEG
+function shrinkShot(file) {
+  return new Promise((ok, bad) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      c.toBlob(b => b ? ok(b) : bad(new Error("no picture")), "image/jpeg", 0.85);
+    };
+    img.onerror = () => bad(new Error("not a picture"));
+    img.src = URL.createObjectURL(file);
+  });
+}
 function drawOrder(fixed) {
   const ol = $("r-order");
   if (!ol) return;
   ol.innerHTML = order.map((o, i) => byScore
     ? `<li><span class="seed">${i + 1}</span><button type="button" class="carbtn" data-act="r-car" data-i="${i}" title="Pick ${esc(o.newName || nameOf(o.id))}'s car">${o.car ? carImg(o.car, "ocar") : "+ car"}</button><span class="nm">${esc(o.newName ? o.newName + " (new)" : nameOf(o.id))}</span>
+      ${teamsUsed() ? `<button type="button" class="teamchip ${o.team || "none"}" data-act="r-team" data-i="${i}" title="Tap to switch team">${o.team === "cops" ? "Cops" : o.team === "robbers" ? "Robbers" : "Pick team"}</button>` : ""}
       <label class="mini">Score <input class="r-score" type="number" inputmode="numeric" data-i="${i}" value="${esc(o.score)}" aria-label="${esc(o.newName ? o.newName + " (new)" : nameOf(o.id))}'s score"></label>
       ${fixed ? "" : `<button type="button" class="x" data-act="r-remove" data-i="${i}" aria-label="Remove">×</button>`}</li>`
     : `<li><span class="seed">${i + 1}</span><button type="button" class="carbtn" data-act="r-car" data-i="${i}" title="Pick ${esc(o.newName || nameOf(o.id))}'s car">${o.car ? carImg(o.car, "ocar") : "+ car"}</button><span class="nm">${esc(o.newName ? o.newName + " (new)" : nameOf(o.id))}</span>
@@ -1450,6 +1666,7 @@ function drawOrder(fixed) {
     <label class="mini"><input type="checkbox" data-act="r-dnf" data-i="${i}"${o.dnf ? " checked" : ""}> DNF</label>
     ${fixed ? "" : `<button type="button" class="x" data-act="r-remove" data-i="${i}" aria-label="Remove">×</button>`}</li>`).join("");
   ol.dataset.fixed = fixed ? "1" : "";
+  drawTeamSum();
   const names = $("r-names");
   if (names) names.innerHTML = drivers().filter(p => !order.some(o => o.id === p.id)).sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${esc(p.name)}"></option>`).join("");
   drawCarPick();
@@ -1467,7 +1684,7 @@ function drawCarPick() {
   if (!el) return;
   const o = pickI != null && order[pickI];
   if (!o) { el.hidden = true; el.innerHTML = ""; return; }
-  if (repGame !== "mm1") { // no pictures yet for the other games: their cars by name, or type one
+  if (!hasPicker(repGame)) { // no pictures yet for the other games: their cars by name, or type one
     const cars = gameCfg(repGame).cars || [];
     el.hidden = false;
     el.innerHTML = `<div class="cp-head"><b>${esc(o.newName || nameOf(o.id))}'s ${repGame.startsWith("mtm") ? "truck" : "car"}</b><button type="button" class="x" data-act="r-carclose" aria-label="Close">×</button></div>` +
@@ -1477,14 +1694,14 @@ function drawCarPick() {
     return;
   }
   const model = pickModel || (isCustomCar(o.car) ? "custom" : String(o.car || "").replace(/_\d+$/, ""));
-  const paints = (CAR_LIST.find(c => c[0] === model) || [0, 0])[1];
+  const paints = (carListFor(repGame).find(c => c[0] === model) || [0, 0])[1];
   el.hidden = false;
   el.innerHTML = `<div class="cp-head"><b>${esc(o.newName || nameOf(o.id))}'s car</b><button type="button" class="x" data-act="r-carclose" aria-label="Close">×</button></div>` +
-    `<div class="cp-grid">${CAR_LIST.map(([m]) => `<button type="button" class="cp${m === model ? " on" : ""}" data-act="r-carmodel" data-m="${m}"><img src="img/cars/${m}_0.png" alt=""><span>${esc(carName(m))}</span></button>`).join("")}` +
+    `<div class="cp-grid">${carListFor(repGame).map(([m]) => `<button type="button" class="cp${m === model ? " on" : ""}" data-act="r-carmodel" data-m="${m}"><img src="img/cars/${m}_0.png" alt=""><span>${esc(carName(m))}</span></button>`).join("")}` +
     `<button type="button" class="cp custom${model === "custom" ? " on" : ""}" data-act="r-carmodel" data-m="custom"><b>+</b><span>Custom car</span></button></div>` +
     (model === "custom" ? `<div class="row cp-custom"><input id="r-customcar" maxlength="32" placeholder="The car's name, e.g. Havoc #39" aria-label="Custom car name" value="${esc(isCustomCar(o.car) ? carName(o.car) : "")}"><button type="button" class="btn small" data-act="r-customsave">Use this car</button></div>` : "") +
     (model === "vphavoc" ? `<div class="row cp-custom"><input id="r-stocknum" inputmode="numeric" maxlength="5" placeholder="Car number, e.g. 39" aria-label="Stock car number" value="${esc(o.car && /^vphavoc_\d+$/.test(o.car) ? STOCK_NUMS[+o.car.slice(8)] : "")}"></div><div class="cp-paints" id="r-stockhits">${stockPaints(o.car && /^vphavoc_\d+$/.test(o.car) ? STOCK_NUMS[+o.car.slice(8)] : "", o.car)}</div>` : "") +
-    (model && model !== "custom" && model !== "vphavoc" ? `<div class="mini">Paint</div><div class="cp-paints">${Array.from({ length: paints }, (_, k) => `<button type="button" class="cp pt${o.car === model + "_" + k ? " on" : ""}" data-act="r-carpaint" data-c="${model}_${k}" aria-label="Paint ${k + 1}"><img src="img/cars/${model}_${k}.png" alt=""></button>`).join("")}</div>` : "") +
+    (model && model !== "custom" && model !== "vphavoc" ? `<div class="mini">Paint</div><div class="cp-paints">${Array.from({ length: paints }, (_, k) => `<button type="button" class="cp pt${o.car === model + "_" + k ? " on" : ""}" data-act="r-carpaint" data-c="${model}_${k}" aria-label="${esc(paintLabel(model, k))}" title="${esc(paintLabel(model, k))}"><img src="img/cars/${model}_${k}.png" alt=""></button>`).join("")}</div>` : "") +
     (o.car ? `<button type="button" class="btn ghost small" data-act="r-carclear">No car</button>` : "");
 }
 // a typed name: a driver on the League (name or other name), or a new one made when the race is saved
@@ -1579,11 +1796,14 @@ document.addEventListener("click", e => {
   switch (a) {
     case "signin": store.signIn(); break;
     case "signout": act(() => store.signOut()); break;
-    case "profile": openP = id; renderProfile(); history.replaceState(null, "", "#p=" + id); $("profile").scrollIntoView(); break;
+    case "rival": rivalB = id; rivalGame = "all"; renderProfile(); $("profile").scrollIntoView(); break;
+    case "rival-back": rivalB = null; renderProfile(); $("profile").scrollIntoView(); break;
+    case "rival-game": rivalGame = b.dataset.g; renderProfile(); break;
+    case "profile": openP = id; rivalB = null; renderProfile(); history.replaceState(null, "", "#p=" + id); $("profile").scrollIntoView(); break;
     case "game-key": case "game-key-new": showGameKey(a === "game-key-new"); break;
     case "race-open": openRace = openRace === id ? null : id; renderRaces(); break;
     case "game-key-copy": copyGameKey(); break;
-    case "close-p": openP = null; renderProfile(); history.replaceState(null, "", location.pathname); break;
+    case "close-p": openP = null; rivalB = null; renderProfile(); history.replaceState(null, "", location.pathname); break;
     case "open-t":
       openT = openT === id ? null : id; renderTourList();
       history.replaceState(null, "", openT ? "#t=" + openT : location.pathname);
@@ -1624,10 +1844,6 @@ document.addEventListener("click", e => {
       if (!name) throw new Error("Pick a name.");
       return store.insert("players", [{ name, user_id: store.user.id, avatar_url: store.user.avatar || null }]);
     }); break;
-    case "prestige":
-      if (confirm(`Prestige now? You go back to level 1 with the ${CORE.PRESTIGES[me.lv.prestige + 1].name} emblem. Your XP, rating and stats stay.`))
-        act(() => store.update("players", { id: me.id }, { prestige: me.lv.prestige + 1 }));
-      break;
     case "signup": act(() => store.insert("entries", [{ tournament_id: tid, player_id: me.id }])); break;
     case "checkin": act(() => store.update("entries", { tournament_id: tid, player_id: me.id }, { checked_in: true })); break;
     case "dropout": act(() => store.remove("entries", { tournament_id: tid, player_id: me.id })); break;
@@ -1775,6 +1991,7 @@ document.addEventListener("click", e => {
     case "mine-only": mineOnly = !mineOnly; renderRaces(); break;
     case "r-up": { pickI = null; const i = +b.dataset.i; [order[i - 1], order[i]] = [order[i], order[i - 1]]; drawOrder($("r-order").dataset.fixed); break; }
     case "r-down": { pickI = null; const i = +b.dataset.i; [order[i + 1], order[i]] = [order[i], order[i + 1]]; drawOrder($("r-order").dataset.fixed); break; }
+    case "r-team": { const o = order[+b.dataset.i]; if (o) { o.team = o.team === "cops" ? "robbers" : "cops"; drawOrder($("r-order").dataset.fixed); } break; }
     case "r-remove": pickI = null; order.splice(+b.dataset.i, 1); drawOrder(false); break;
     case "r-add": if ($("r-add").value) { order.push({ id: $("r-add").value, dnf: false }); drawOrder(false); } break;
     case "r-addnew": addTyped(); break;
@@ -1782,7 +1999,7 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("input", e => {
-  if (e.target.classList && e.target.classList.contains("r-score")) order[+e.target.dataset.i].score = e.target.value;
+  if (e.target.classList && e.target.classList.contains("r-score")) { order[+e.target.dataset.i].score = e.target.value; drawTeamSum(); }
   // typing in Organiser > Drivers > Find only redraws the list, so the box keeps focus
   // typing a stock car number only redraws the matching paints, so the box keeps focus
   if (e.target.id === "r-stocknum") { const o = pickI != null && order[pickI]; $("r-stockhits").innerHTML = stockPaints(e.target.value, o && o.car); }
