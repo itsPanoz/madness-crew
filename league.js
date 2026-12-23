@@ -933,13 +933,108 @@ const MM2_CARS = [
 const MM2_CAR_LIST = MM2_CARS.map(([id, , names]) => ["mm2_" + id, names.length]);
 const PAINT_NAMES = {};
 for (const [id, name, names] of MM2_CARS) { CAR_NAMES["mm2_" + id] = name; PAINT_NAMES["mm2_" + id] = names; }
-const carListFor = g => g === "mm2" ? MM2_CAR_LIST : CAR_LIST;
-const hasPicker = g => g === "mm1" || g === "mm2";
-const carGame = car => String(car).startsWith("mm2_") ? "mm2" : "mm1";
+// MTM1 / MTM2 trucks (Robby 2026-12-23, A + D: every installed truck): 3D pictures drawn from the games' own
+// truck files, one picture each (img/cars/<id>_0.png); [id, name] with the stock trucks first
+const MTM1_TRUCKS = [
+  ["mtm1_bearfoot", "Bear Foot"],
+  ["mtm1_bigfoot", "Bigfoot"],
+  ["mtm1_boogey", "Boogey Van"],
+  ["mtm1_crusher", "Carolina Crusher"],
+  ["mtm1_grave", "Grave Digger"],
+  ["mtm1_monster", "Monster Patrol"],
+  ["mtm1_overkill", "Overkill"],
+  ["mtm1_powerbig", "Power Wheels"],
+  ["mtm1_rampage", "Rampage"],
+  ["mtm1_samson", "Samson"],
+  ["mtm1_snakebit", "Snake Bite"],
+  ["mtm1_wildfoot", "Wildfoot"],
+  ["mtm1_24", "24"],
+  ["mtm1_chx3", "Patriot"]];
+const MTM2_TRUCKS = [
+  ["mtm2_bearfoot", "Bear Foot"],
+  ["mtm2_bigfoot", "Bigfoot"],
+  ["mtm2_stallion", "Black Stallion"],
+  ["mtm2_boogey", "Boogey Van"],
+  ["mtm2_hitman", "Bret \"The Hitman\" Hart"],
+  ["mtm2_bulldzr", "Bulldozer"],
+  ["mtm2_crusher", "Carolina Crusher"],
+  ["mtm2_execute", "Executioner"],
+  ["mtm2_firestn", "Firestone Wilderness"],
+  ["mtm2_digger", "Grave Digger"],
+  ["mtm2_hogan", "Hollywood Hogan"],
+  ["mtm2_monster", "Monster Patrol"],
+  ["mtm2_nitemare", "Nitemare"],
+  ["mtm2_overkill", "Overkill"],
+  ["mtm2_rampage", "Rampage"],
+  ["mtm2_samson", "Samson"],
+  ["mtm2_snakebit", "Snake Bite"],
+  ["mtm2_stinger", "Stinger"],
+  ["mtm2_outsdr", "The Outsiders"],
+  ["mtm2_wildfoot", "Wildfoot"],
+  ["mtm2_bearss", "Bear Foot HD"],
+  ["mtm2_bcss", "Bigfoot Cruiser HD"],
+  ["mtm2_bigfss", "Bigfoot HD"],
+  ["mtm2_blss", "Black Stallion 2000 HD"],
+  ["mtm2_bvss", "Boogey Van HD"],
+  ["mtm2_bullss", "Bulldozer HD"],
+  ["mtm2_ccss", "Carolina Crusher HD"],
+  ["mtm2_eqss", "Equalizer HD"],
+  ["mtm2_exss", "Executioner HD"],
+  ["mtm2_fwss", "Firestone Wilderness HD"],
+  ["mtm2_gd7ss", "Grave Digger HD"],
+  ["mtm2_mpss", "Monster Patrol HD"],
+  ["mtm2_nitess", "Nitemare HD"],
+  ["mtm2_overss", "Overkill HD"],
+  ["mtm2_pwss", "Power Wheels HD"],
+  ["mtm2_predss", "Predator HD"],
+  ["mtm2_ramss", "Rampage HD"],
+  ["mtm2_samss", "Samson HD"],
+  ["mtm2_sbss", "Snake Bite HD"],
+  ["mtm2_wfss", "Wildfoot HD"],
+  ["mtm2_earbig", "BETA Bigfoot MTM-1"],
+  ["mtm2_crubeta", "BETA Carolina Crusher MTM-1"],
+  ["mtm2_stalmtm", "Black Stallion MTM-1"],
+  ["mtm2_bretmtm", "Bret Hart MTM-1"],
+  ["mtm2_bullmtm", "Bulldozer MTM-1"],
+  ["mtm2_camomtm", "Camouflaged Pickup MTM-1"],
+  ["mtm2_pickmtm", "Dodge Pickup MTM-1"],
+  ["mtm2_exemtm", "Executioner MTM-1"],
+  ["mtm2_firemtm", "Firestone Wilderness MTM-1"],
+  ["mtm2_hogmtm", "Hollywood Hogan MTM-1"],
+  ["mtm2_metcru", "MetalCrush 1 MTM-1"],
+  ["mtm2_mr52", "MisakoRule52 MTM-1"],
+  ["mtm2_gtamtm", "Monster A MTM-1"],
+  ["mtm2_001mtm1", "MTM1 - Bear Foot"],
+  ["mtm2_002mtm1", "MTM1 - Bigfoot"],
+  ["mtm2_003mtm1", "MTM1 - Boogey Van"],
+  ["mtm2_004mtm1", "MTM1 - Carolina Crusher"],
+  ["mtm2_005mtm1", "MTM1 - Grave Digger"],
+  ["mtm2_006mtm1", "MTM1 - Monster Patrol"],
+  ["mtm2_007mtm1", "MTM1 - Overkill"],
+  ["mtm2_000mtm1", "MTM1 - Patriot"],
+  ["mtm2_008mtm1", "MTM1 - Power Wheels"],
+  ["mtm2_009mtm1", "MTM1 - Rampage"],
+  ["mtm2_010mtm1", "MTM1 - Samson"],
+  ["mtm2_011mtm1", "MTM1 - Snake Bite"],
+  ["mtm2_012mtm1", "MTM1 - Wildfoot"],
+  ["mtm2_nitemtm", "Nitemare MTM-1"],
+  ["mtm2_patmtm", "Patriot MTM-1"],
+  ["mtm2_polbro", "Police Bronco MTM-1"],
+  ["mtm2_spatrol", "Scam Patrol MTM-1"],
+  ["mtm2_snicam", "Sniper's Camper Van MTM-1"],
+  ["mtm2_stinmtm", "Stinger MTM-1"],
+  ["mtm2_theside", "The Outsiders MTM-1"],
+  ["mtm2_thunmtm", "The Thunder MTM-1"]];
+for (const [id, name] of MTM1_TRUCKS.concat(MTM2_TRUCKS)) CAR_NAMES[id] = name;
+const TRUCK_LISTS = { mtm1: MTM1_TRUCKS.map(([id]) => [id, 1]), mtm2: MTM2_TRUCKS.map(([id]) => [id, 1]) };
+const carListFor = g => g === "mm2" ? MM2_CAR_LIST : TRUCK_LISTS[g] || CAR_LIST;
+const hasPicker = g => g === "mm1" || g === "mm2" || !!TRUCK_LISTS[g];
+const carGame = car => { const m = String(car).match(/^(mm2|mtm1|mtm2)_/); return m ? m[1] : "mm1"; };
 const paintLabel = (model, k) => { const n = (PAINT_NAMES[model] || [])[k]; return `Paint ${k + 1}${n && n !== String(k + 1) && n !== String(k) ? " · " + n : ""}`; };
 // MM2 cars typed in by name before there were pictures: they show that car's first paint
 const MM2_ALIAS = {"audi tt": "mm2_vpauditt", "aston martin db7": "mm2_vpdb7", "db7": "mm2_vpdb7", "mini cooper": "mm2_vpcoop", "classic mini": "mm2_vpcoop", "mini cooper 2k": "mm2_vpcoop2k", "new mini cooper": "mm2_vpcoop2k", "new beetle": "mm2_vpbug", "beetle": "mm2_vpbug", "vwcuprsi": "mm2_vpvwcup", "new beetle rsi": "mm2_vpvwcup", "vw dune buggy": "mm2_vpdune", "new beetle dune": "mm2_vpdune", "london cab": "mm2_vpcab", "land rover": "mm2_vp4x4", "ltv": "mm2_vp4x4", "light tactical vehicle": "mm2_vp4x4", "freightliner": "mm2_vpcentury", "ford f-350": "mm2_vpford", "double-decker bus": "mm2_vpddbus", "city bus": "mm2_vpbus", "mustang gt": "mm2_vpmustang99", "mustang fastback": "mm2_vpbullet", "cadillac eldorado": "mm2_vpcaddie", "panoz roadster": "mm2_vppanoz", "panoz gtr-1": "mm2_vppanozgt", "police cruiser": "mm2_vpcop", "caddie59": "mm2_vpcaddie59", "'59 cadillac": "mm2_vpcaddie59", "monster truck": "mm2_vpmtruck", "red rocket": "mm2_vpredcar", "disco ball": "mm2_vpdisco", "moon rover": "mm2_vpmoonrover"};
 // the '66 Mustang GT add-on (Robby 2026-12-23): typed in by name before it had pictures
+Object.assign(MM2_ALIAS, {"bear foot": "mtm1_bearfoot", "bigfoot": "mtm1_bigfoot", "boogey van": "mtm1_boogey", "carolina crusher": "mtm1_crusher", "grave digger": "mtm1_grave", "monster patrol": "mtm1_monster", "overkill": "mtm1_overkill", "power wheels": "mtm1_powerbig", "rampage": "mtm1_rampage", "samson": "mtm1_samson", "snake bite": "mtm1_snakebit", "wildfoot": "mtm1_wildfoot", "big foot": "mtm1_bigfoot"});   // truck names typed in before there were pictures
 Object.assign(MM2_ALIAS, { "vp66stanggt": "vp66stanggt", "'66 mustang gt": "vp66stanggt", "66 mustang": "vp66stanggt", "66 mustang gt": "vp66stanggt" });
 const aliasPic = car => isCustomCar(car) ? MM2_ALIAS[String(car).slice(7).trim().toLowerCase()] : null;
 // the stock car's paints in order (paint k = car number STOCK_NUMS[k]); its picker asks for the number (Robby 2026-12-12)
@@ -1717,12 +1812,13 @@ function drawCarPick() {
   const model = pickModel || (isCustomCar(o.car) ? "custom" : String(o.car || "").replace(/_\d+$/, ""));
   const paints = (carListFor(repGame).find(c => c[0] === model) || [0, 0])[1];
   el.hidden = false;
-  el.innerHTML = `<div class="cp-head"><b>${esc(o.newName || nameOf(o.id))}'s car</b><button type="button" class="x" data-act="r-carclose" aria-label="Close">×</button></div>` +
+  const thing = repGame.startsWith("mtm") ? "truck" : "car";
+  el.innerHTML = `<div class="cp-head"><b>${esc(o.newName || nameOf(o.id))}'s ${thing}</b><button type="button" class="x" data-act="r-carclose" aria-label="Close">×</button></div>` +
     `<div class="cp-grid">${carListFor(repGame).map(([m]) => `<button type="button" class="cp${m === model ? " on" : ""}" data-act="r-carmodel" data-m="${m}"><img src="img/cars/${m}_0.png" alt=""><span>${esc(carName(m))}</span></button>`).join("")}` +
-    `<button type="button" class="cp custom${model === "custom" ? " on" : ""}" data-act="r-carmodel" data-m="custom"><b>+</b><span>Custom car</span></button></div>` +
+    `<button type="button" class="cp custom${model === "custom" ? " on" : ""}" data-act="r-carmodel" data-m="custom"><b>+</b><span>Custom ${thing}</span></button></div>` +
     (model === "custom" ? `<div class="row cp-custom"><input id="r-customcar" maxlength="32" placeholder="The car's name, e.g. Havoc #39" aria-label="Custom car name" value="${esc(isCustomCar(o.car) ? carName(o.car) : "")}"><button type="button" class="btn small" data-act="r-customsave">Use this car</button></div>` : "") +
     (model === "vphavoc" ? `<div class="row cp-custom"><input id="r-stocknum" inputmode="numeric" maxlength="5" placeholder="Car number, e.g. 39" aria-label="Stock car number" value="${esc(o.car && /^vphavoc_\d+$/.test(o.car) ? STOCK_NUMS[+o.car.slice(8)] : "")}"></div><div class="cp-paints" id="r-stockhits">${stockPaints(o.car && /^vphavoc_\d+$/.test(o.car) ? STOCK_NUMS[+o.car.slice(8)] : "", o.car)}</div>` : "") +
-    (model && model !== "custom" && model !== "vphavoc" ? `<div class="mini">Paint</div><div class="cp-paints">${Array.from({ length: paints }, (_, k) => `<button type="button" class="cp pt${o.car === model + "_" + k ? " on" : ""}" data-act="r-carpaint" data-c="${model}_${k}" aria-label="${esc(paintLabel(model, k))}" title="${esc(paintLabel(model, k))}"><img src="img/cars/${model}_${k}.png" alt=""></button>`).join("")}</div>` : "") +
+    (model && model !== "custom" && model !== "vphavoc" && paints > 1 ? `<div class="mini">Paint</div><div class="cp-paints">${Array.from({ length: paints }, (_, k) => `<button type="button" class="cp pt${o.car === model + "_" + k ? " on" : ""}" data-act="r-carpaint" data-c="${model}_${k}" aria-label="${esc(paintLabel(model, k))}" title="${esc(paintLabel(model, k))}"><img src="img/cars/${model}_${k}.png" alt=""></button>`).join("")}</div>` : "") +
     (o.car ? `<button type="button" class="btn ghost small" data-act="r-carclear">No car</button>` : "");
 }
 // a typed name: a driver on the League (name or other name), or a new one made when the race is saved
@@ -1998,7 +2094,12 @@ document.addEventListener("click", e => {
     }
     case "dlg-cancel": dlg.close(); break;
     case "r-car": pickI = +b.dataset.i; pickModel = null; drawCarPick(); break;
-    case "r-carmodel": pickModel = b.dataset.m; drawCarPick(); break;
+    case "r-carmodel": {
+      // a truck has one picture: picking it picks it
+      const one = (carListFor(repGame).find(c => c[0] === b.dataset.m) || [0, 0])[1] === 1;
+      if (one && order[pickI]) { order[pickI].car = b.dataset.m + "_0"; pickI = null; drawOrder($("r-order").dataset.fixed); break; }
+      pickModel = b.dataset.m; drawCarPick(); break;
+    }
     case "r-carpaint": if (order[pickI]) order[pickI].car = b.dataset.c; pickI = null; drawOrder($("r-order").dataset.fixed); break;
     case "r-carclear": if (order[pickI]) order[pickI].car = ""; pickI = null; drawOrder($("r-order").dataset.fixed); break;
     case "r-carclose": pickI = null; drawCarPick(); break;
