@@ -7,17 +7,19 @@
 <meta name="description" content="Madness Crew multiplayer league: ratings, tournaments, seasons, levels and prestige for Midtown Madness.">
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Barlow:wght@400;500;600&family=Permanent+Marker&family=Nunito:wght@700;800;900&family=Bungee&display=swap">
 <script>
   window.FRESH = Math.floor(Date.now() / 600000);
   document.write('<link rel="stylesheet" href="style.css?t=' + window.FRESH + '">');
   document.write('<link rel="stylesheet" href="league.css?t=' + window.FRESH + '">');
+  document.write('<link rel="stylesheet" href="look.css?t=' + window.FRESH + '">');
 </script>
 </head>
-<body>
+<body data-look="mm1">
 <header class="site-head">
   <div class="wrap head-row">
     <a class="brand" href="index.html"><img src="img/logo.png" alt="Madness Crew logo"><span><b id="site-name">Madness Crew</b><small>Multiplayer league · tournaments · prestige</small></span></a>
+    <span id="city-sign" aria-hidden="true"></span>
     <nav aria-label="Sections">
       <a href="index.html" class="other">Speedruns</a>
       <a href="driver.html" class="other">Drivers</a>
@@ -51,6 +53,8 @@
       </div>
     </div>
   </section>
+
+  <section id="latest-hero" aria-label="Latest race"></section>
 
   <section id="ladder">
     <div class="sec-head">

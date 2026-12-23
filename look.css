@@ -1,0 +1,87 @@
+/* The new looks (Robby 2026-12-23): MM1 menus, and each game its own look from its real menus.
+   body[data-look] follows the game picked on the ladder (league.js renderLook). */
+body { --display: "Nunito", "Segoe UI", sans-serif; --body: "Nunito", "Segoe UI", sans-serif; }
+body section { position: relative; padding: 16px; border: 1px solid #c9b52a; margin-block: 6px;
+  clip-path: polygon(0 6px, 100% 0, 100% calc(100% - 6px), 0 100%); }
+body .sec-head h2 { font: 400 clamp(26px, 4vw, 34px)/1.1 "Permanent Marker", cursive; text-transform: none; letter-spacing: 0;
+  color: #141414; -webkit-text-stroke: 1.2px var(--yellow); text-shadow: 2px 2px 0 var(--yellow); transform: rotate(-2deg); display: inline-block; }
+body .sub { font-weight: 700; }
+body .btn { font: 900 15px Nunito, sans-serif; text-transform: none; letter-spacing: 0; border-radius: 3px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+body .seg button, body .tabs button { font: 900 14px Nunito, sans-serif; text-transform: none; letter-spacing: 0; }
+body th { font: 900 12px Nunito, sans-serif; }
+body td .pts, body .rank { font-family: Nunito, sans-serif; font-weight: 900; }
+body .card { border-radius: 4px; }
+/* the new latest-race banner */
+#latest-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; align-items: center; }
+#latest-hero h3 { font: 400 clamp(26px, 4.5vw, 40px)/1.05 "Permanent Marker", cursive; margin: 0; color: #fff; text-shadow: 3px 3px 0 #000; }
+#latest-hero p { margin: 4px 0 8px; font-weight: 800; }
+#latest-hero .big { width: 100%; max-width: 400px; justify-self: center; filter: drop-shadow(6px 8px 0 rgba(0,0,0,.45)); }
+#latest-hero .big.carchip { font-size: 22px; padding: 20px; text-align: center; }
+#latest-hero .pd { display: flex; align-items: center; gap: 8px; font-weight: 900; margin: 2px 0; }
+#latest-hero .pd img { width: 96px; }
+#latest-hero .stamp { position: absolute; right: 14px; top: 12px; font: 400 18px "Permanent Marker"; color: var(--yellow); border: 3px solid var(--yellow); padding: 0 8px; transform: rotate(8deg); }
+#city-sign { display: inline-block; background: #f2dc28; color: #141414; border: 3px solid #141414; outline: 2px solid #f2dc28;
+  font: 400 16px "Permanent Marker", cursive; padding: 0 10px; transform: rotate(-8deg); box-shadow: 3px 4px 0 rgba(0,0,0,.4); }
+@media (max-width: 640px) { body #latest-hero { grid-template-columns: 1fr; } }
+
+/* ===== MM1: the MM1 menus (blue / orange / green / purple / red panels, yellow lines) ===== */
+body[data-look="mm1"] { background: #070707; }
+body[data-look="mm1"] .site-head { background: linear-gradient(160deg, #3a55c8, #1c2a7a); padding-bottom: 10px; }
+body[data-look="mm1"] .brand b { font: 400 clamp(26px, 4.5vw, 40px)/1 "Permanent Marker", cursive; text-transform: none; color: #141414;
+  -webkit-text-stroke: 1.5px #f2dc28; text-shadow: 3px 3px 0 #f2dc28; transform: rotate(-3deg); }
+body[data-look="mm1"] nav a { font: 900 15px Nunito, sans-serif; text-transform: none; letter-spacing: 0; color: #f2dc28; }
+body[data-look="mm1"] section { --panel: rgba(0,0,0,.22); --panel2: rgba(0,0,0,.28); --line: rgba(242,220,40,.55); --fg: #f2f4ff; --dim: #d6dcf8; }
+body[data-look="mm1"] #latest-hero { background: linear-gradient(160deg, #c8302a, #7a1410); }
+body[data-look="mm1"] #ladder, body[data-look="mm1"] #records { background: linear-gradient(165deg, #22339a, #101a52); }
+body[data-look="mm1"] #how, body[data-look="mm1"] #ranks { background: linear-gradient(160deg, #2c8a2c, #145a17); }
+body[data-look="mm1"] #races, body[data-look="mm1"] #h2h { background: linear-gradient(160deg, #6a3bb0, #3a1a6e); }
+body[data-look="mm1"] #tournaments { background: linear-gradient(160deg, #b8282a, #6a1010); }
+body[data-look="mm1"] #seasons, body[data-look="mm1"] #profile, body[data-look="mm1"] #me { background: linear-gradient(160deg, #e39a12, #a85e04); --panel: rgba(0,0,0,.25); }
+body[data-look="mm1"] #ladder-table tr { border-bottom: 1px solid #f2dc28; }
+
+/* ===== MM2: navy grid, glowing blue edges, orange striped buttons, chrome yellow titles ===== */
+body[data-look="mm2"] { background: radial-gradient(ellipse at 70% 0, #2a2a8a 0, #0a0a38 50%, #05051c 100%) fixed; }
+body[data-look="mm2"] .site-head { background: linear-gradient(180deg, #151a6a, #0a0d3a); border-bottom: 3px solid #3b6bff; box-shadow: 0 0 18px rgba(60,110,255,.7); padding-bottom: 10px; }
+body[data-look="mm2"] .brand b { font: italic 900 clamp(28px, 5vw, 44px)/1 "Barlow Condensed", sans-serif; background: linear-gradient(180deg, #fff7a0 0, #ffd200 40%, #ff8a00 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1.5px #3a1a00; }
+body[data-look="mm2"] nav a { font: 800 15px "Barlow Condensed", sans-serif; letter-spacing: .08em; color: #fff; border: 2px solid #3b6bff; box-shadow: 0 0 8px rgba(80,140,255,.8); margin: 2px; }
+body[data-look="mm2"] section { --panel: rgba(5,8,40,.85); --panel2: rgba(30,50,170,.35); --line: #3b6bff; --fg: #fff; --dim: #a8bbff; --yellow: #ffd200;
+  background: rgba(5,8,40,.88) repeating-linear-gradient(0deg, rgba(80,120,255,.07) 0 1px, transparent 1px 28px); border: 2px solid #3b6bff; box-shadow: inset 0 0 24px rgba(60,110,255,.3); clip-path: none; border-radius: 3px; }
+body[data-look="mm2"] .sec-head h2 { font: italic 900 clamp(28px, 4vw, 36px)/1 "Barlow Condensed", sans-serif; color: #ffd200; -webkit-text-stroke: 0; text-shadow: 2px 2px 0 #000; text-transform: uppercase; transform: none; }
+body[data-look="mm2"] .seg button[aria-pressed="true"], body[data-look="mm2"] .tabs button[aria-selected="true"] {
+  background: repeating-linear-gradient(115deg, #ff7a10 0 14px, #e85a00 14px 20px); color: #ffe600; text-shadow: 1px 1px 0 #5a1a00; }
+body[data-look="mm2"] .btn { background: linear-gradient(180deg, #151a6a, #0a0d3a); color: #fff; border: 2px solid #3b6bff; box-shadow: 0 0 10px rgba(80,140,255,.8); }
+body[data-look="mm2"] #latest-hero { background: linear-gradient(160deg, #e07a10, #8a3a06); border-color: #ffd200; }
+body[data-look="mm2"] #city-sign { background: #fff; outline-color: #3b6bff; }
+
+/* ===== MTM1 (1996): bright blue screen, grey Windows 95 windows, blocky red/blue/green logo ===== */
+body[data-look="mtm1"] { background: #0000b8; --display: Tahoma, "Segoe UI", sans-serif; --body: Tahoma, "Segoe UI", sans-serif; }
+body[data-look="mtm1"] .site-head { background: #0000b8; border-bottom: 3px solid #ffff00; padding-bottom: 10px; }
+body[data-look="mtm1"] .brand b { font: 400 clamp(24px, 4.5vw, 40px)/1 Bungee, Impact, sans-serif; color: #ff2020; -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #000; }
+body[data-look="mtm1"] .brand small { color: #00ffff; }
+body[data-look="mtm1"] nav a { font: 700 14px Tahoma, sans-serif; text-transform: none; letter-spacing: 0; color: #000; background: #c0c0c0; border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 0; margin: 2px; }
+body[data-look="mtm1"] section { --panel: #c0c0c0; --panel2: #d8d8d8; --line: #808080; --fg: #000; --dim: #303030; --yellow: #c08a00;
+  background: #c0c0c0; color: #000; border: 2px solid; border-color: #fff #404040 #404040 #fff; clip-path: none; border-radius: 0; padding-top: 0; }
+body[data-look="mtm1"] section [data-act="profile"] { color: #000080 !important; }
+body[data-look="mtm1"] .sec-head { background: linear-gradient(90deg, #000080, #1084d0); margin: 0 -16px; padding: 3px 8px; }
+body[data-look="mtm1"] .sec-head h2 { font: 700 17px Tahoma, sans-serif; color: #fff; -webkit-text-stroke: 0; text-shadow: none; transform: none; }
+body[data-look="mtm1"] .sec-head .sub { color: #fff; }
+body[data-look="mtm1"] .btn, body[data-look="mtm1"] .seg button { font: 700 13px Tahoma, sans-serif; background: #c0c0c0; color: #000; border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 0; box-shadow: none; }
+body[data-look="mtm1"] .seg button[aria-pressed="true"], body[data-look="mtm1"] .tabs button[aria-selected="true"] { border-color: #404040 #fff #fff #404040; background: #a8a8a8; color: #000; }
+body[data-look="mtm1"] #latest-hero { background: #0000b8; color: #ffff00; border: 3px solid #ffff00; }
+body[data-look="mtm1"] #latest-hero h3 { font-family: Bungee, Impact, sans-serif; color: #30ff40; }
+
+/* ===== MTM2: brushed steel, rivets, black tyre tread, chrome + yellow scrawl ===== */
+body[data-look="mtm2"] { background: #1a1a1a repeating-linear-gradient(60deg, #222 0 14px, #141414 14px 22px) fixed; }
+body[data-look="mtm2"] .site-head { background: repeating-linear-gradient(90deg, #9a9a9a 0, #c8c8c8 2px, #a8a8a8 4px, #d0d0d0 7px, #a0a0a0 9px); border-bottom: 4px solid #444; padding-bottom: 10px; }
+body[data-look="mtm2"] .brand b { font: 400 clamp(26px, 4.5vw, 40px)/1 "Permanent Marker", cursive; text-transform: none; color: #fff200; -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #000; }
+body[data-look="mtm2"] .brand small { color: #222; font-weight: 800; }
+body[data-look="mtm2"] nav a { font: 900 15px "Barlow Condensed", sans-serif; color: #141414; background: linear-gradient(180deg, #fff200, #d8a800); border: 2px solid #141414; box-shadow: 2px 2px 0 #141414; margin: 2px; }
+body[data-look="mtm2"] section { --panel: #1a1a1a; --panel2: #262626; --line: #555; --fg: #eee; --dim: #bbb; --yellow: #fff200;
+  background: linear-gradient(180deg, #8a8a8a, #5c5c5c); border: 3px solid #333; border-radius: 6px; clip-path: none; box-shadow: inset 0 2px 0 #bbb, 3px 4px 0 rgba(0,0,0,.5); }
+body[data-look="mtm2"] section::before, body[data-look="mtm2"] section::after { content: ""; position: absolute; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #888 50%, #333); }
+body[data-look="mtm2"] section::before { left: 6px; } body[data-look="mtm2"] section::after { right: 6px; }
+body[data-look="mtm2"] .sec-head h2 { color: #fff200; -webkit-text-stroke: 1.5px #000; text-shadow: 2px 2px 0 #000; }
+body[data-look="mtm2"] .btn { background: linear-gradient(180deg, #fff200, #d8a800); color: #141414; border: 2px solid #141414; }
+body[data-look="mtm2"] #latest-hero { background: #0c0c0c repeating-linear-gradient(60deg, #1e1e1e 0 14px, #0a0a0a 14px 22px); border: 6px solid #bbb; border-radius: 40px; }
+body[data-look="mtm1"] section select, body[data-look="mtm1"] section input { background: #fff; color: #000; border: 2px solid; border-color: #404040 #fff #fff #404040; border-radius: 0; }

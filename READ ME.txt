@@ -1,0 +1,11 @@
+League site - the new looks + '66 Mustang GT pictures (2026-12-23)
+MM1 menus look, and MM2 / MTM1 / MTM2 each get their own look when you pick that game on the ladder.
+Plus the big "latest race" banner above the ladder, the street sign by the logo,
+and pictures for all 16 paints of the '66 Mustang GT (it was showing as a name tag).
+
+GitHub (itspanoz/madness-crew) > Add file > Upload files:
+drag these 3 files AND the img folder: league.html, league.js, look.css, img. Commit.
+(The img folder has img/cars/vp66stanggt_0.png ... _15.png, so they land next to the other car pictures.)
+No Supabase step this time.
+
+If the page still looks old afterwards: refresh it (on a phone, close the tab and open it again).

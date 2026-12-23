@@ -802,6 +802,25 @@ function raceLine(r, openable) {
 // (Challonge imports keep their played date, so they stay below everything sent in since)
 const sentAt = r => (!r.imported && Date.parse(r.created_at)) || r.at;
 const bySent = () => L.races.slice().sort((a, b) => sentAt(b) - sentAt(a));
+// the new looks (Robby 2026-12-23): the page wears the picked game's look (look.css), a street sign with
+// that game's city or track, and a big banner with its latest counted race above the ladder
+const LOOK_SIGN = { mm1: "Chicago", mm2: "San Francisco", mtm1: "Tacoma Dome", mtm2: "Voodoo Island" };
+function renderLook() {
+  document.body.dataset.look = curGame;
+  const sign = $("city-sign");
+  if (sign) sign.textContent = LOOK_SIGN[curGame] || "";
+  const el = $("latest-hero");
+  if (!el) return;
+  const r = bySent().filter(x => x.counted && gameOf(x) === curGame)[0];
+  if (!r) { el.innerHTML = `<div><span class="stamp">LATEST</span><h3>No races yet</h3></div>`; return; }
+  const top = r.results.slice().sort((a, b) => a.place - b.place);
+  const w = top[0], score = x => x.score != null ? ` · ${x.score}` : "";
+  const t = r.tournament_id && D.tournaments.find(x => x.id === r.tournament_id);
+  el.innerHTML = `<div><span class="stamp">LATEST</span><h3>${esc(nameOf(w.player_id))} wins!</h3>` +
+    `<p>${[t && t.name, r.mode, r.race_name, r.city, `${r.results.length} players`].filter(Boolean).map(esc).join(" · ")}${score(w)}</p>` +
+    top.slice(1, 3).map((x, i) => `<div class="pd">${x.car ? carImg(x.car, "pdcar") : ""}<b>${["2nd", "3rd"][i]}</b> ${esc(nameOf(x.player_id))}${score(x)}</div>`).join("") +
+    `</div>${w.car ? carImg(w.car, "big") : ""}`;
+}
 // prestige is automatic, and every prestige-up goes in the race feed (Robby 2026-12-22, option D)
 function prestigeEvents() {
   const ev = [];
@@ -873,7 +892,7 @@ function showPrestigeUp(n) {
 const fmtTime = ms => { const cs = Math.round(ms / 10), m = Math.floor(cs / 6000), s = Math.floor(cs / 100) % 60; return `${m}:${String(s).padStart(2, "0")}.${String(cs % 100).padStart(2, "0")}`; };
 const CAR_NAMES = { vpmustang99: "Mustang GT", vppanozgt: "Panoz GTR-1", vppanoz: "Panoz Roadster", vpbug: "New Beetle", vpbullet: "Mustang Fastback",
   vpford: "Ford F-350", vpcaddie: "Cadillac Eldorado", vpcop: "Police Mustang", vpbus: "City Bus", vpsemi: "Freightliner", vpmtruck: "Monster Truck", vppanozirt: "IRT Panoz GTR-1",
-  vpdisco: "Disco Ball", vpredcar: "Red Rocket", vphavoc: "Stock Car", vpstock1: "Stock Car", vpstock2: "Stock Car", vpstock3: "Stock Car", vpstock4: "Stock Car",
+  vpdisco: "Disco Ball", vpredcar: "Red Rocket", vp66stanggt: "'66 Mustang GT", vphavoc: "Stock Car", vpstock1: "Stock Car", vpstock2: "Stock Car", vpstock3: "Stock Car", vpstock4: "Stock Car",
   vpstock5: "Stock Car", vpstock6: "Stock Car", vpstock7: "Stock Car", vpstock8: "Stock Car" };
 // "custom:Havoc #39" = a car the HUD has no picture for, typed in a report (Robby 2026-12-12)
 const isCustomCar = car => String(car).startsWith("custom:");
@@ -881,7 +900,7 @@ const carName = car => isCustomCar(car) ? String(car).slice(7) : CAR_NAMES[Strin
 // the cars a report can pick, with their paints: the Madness HUD's car pictures (img/cars, Robby 2026-12-12)
 const CAR_LIST = [["vppanozgt", 12], ["vpmustang99", 14], ["vppanoz", 12], ["vpbug", 15], ["vpbullet", 16], ["vpford", 16],
   ["vpcaddie", 13], ["vpcop", 12], ["vpbus", 15], ["vpsemi", 12], ["vpmtruck", 18], ["vppanozirt", 12],
-  ["vpdisco", 50], ["vpredcar", 12], ["vphavoc", 184]];
+  ["vpdisco", 50], ["vpredcar", 12], ["vphavoc", 184], ["vp66stanggt", 16]];
 // MM2: every car and paint of the Madness Crew RV6 pack, [id, name, paint names in menu order]. Pictures are cut from the
 // colour list's tiles and turned to face right like MM1's: img/cars/mm2_<id>_<paint-1>.png (Robby 2026-12-22)
 const MM2_CARS = [
@@ -920,6 +939,8 @@ const carGame = car => String(car).startsWith("mm2_") ? "mm2" : "mm1";
 const paintLabel = (model, k) => { const n = (PAINT_NAMES[model] || [])[k]; return `Paint ${k + 1}${n && n !== String(k + 1) && n !== String(k) ? " · " + n : ""}`; };
 // MM2 cars typed in by name before there were pictures: they show that car's first paint
 const MM2_ALIAS = {"audi tt": "mm2_vpauditt", "aston martin db7": "mm2_vpdb7", "db7": "mm2_vpdb7", "mini cooper": "mm2_vpcoop", "classic mini": "mm2_vpcoop", "mini cooper 2k": "mm2_vpcoop2k", "new mini cooper": "mm2_vpcoop2k", "new beetle": "mm2_vpbug", "beetle": "mm2_vpbug", "vwcuprsi": "mm2_vpvwcup", "new beetle rsi": "mm2_vpvwcup", "vw dune buggy": "mm2_vpdune", "new beetle dune": "mm2_vpdune", "london cab": "mm2_vpcab", "land rover": "mm2_vp4x4", "ltv": "mm2_vp4x4", "light tactical vehicle": "mm2_vp4x4", "freightliner": "mm2_vpcentury", "ford f-350": "mm2_vpford", "double-decker bus": "mm2_vpddbus", "city bus": "mm2_vpbus", "mustang gt": "mm2_vpmustang99", "mustang fastback": "mm2_vpbullet", "cadillac eldorado": "mm2_vpcaddie", "panoz roadster": "mm2_vppanoz", "panoz gtr-1": "mm2_vppanozgt", "police cruiser": "mm2_vpcop", "caddie59": "mm2_vpcaddie59", "'59 cadillac": "mm2_vpcaddie59", "monster truck": "mm2_vpmtruck", "red rocket": "mm2_vpredcar", "disco ball": "mm2_vpdisco", "moon rover": "mm2_vpmoonrover"};
+// the '66 Mustang GT add-on (Robby 2026-12-23): typed in by name before it had pictures
+Object.assign(MM2_ALIAS, { "vp66stanggt": "vp66stanggt", "'66 mustang gt": "vp66stanggt", "66 mustang": "vp66stanggt", "66 mustang gt": "vp66stanggt" });
 const aliasPic = car => isCustomCar(car) ? MM2_ALIAS[String(car).slice(7).trim().toLowerCase()] : null;
 // the stock car's paints in order (paint k = car number STOCK_NUMS[k]); its picker asks for the number (Robby 2026-12-12)
 const STOCK_NUMS = ["0","00","1","01","2","02","3","03","4","04","5","05","6","06","7","07","8","08","9","09","10","11","12","13","14","15","16","17","18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","52","53","54","55","56","57","58","59","60","61","62","63","64","65","66","67","68","69","70","71","72","73","74","75","76","77","78","79","80","81","82","83","84","85","86","87","88","89","90","91","92","93","94","95","96","97","98","99","100","101","102","103","104","106","107","108","109","110","111","112","113","116","117","118","120","122","130","131","133","135","141","169","178","188","193","204","222","223","224","303","333","339","373","395","404","429","458","505","542","550","555","556","600","602","606","666","707","711","712","778","808","909","911","914","961","990","1163","1245","1386","1427","1560","1588","1776","1946","1996","1998","2000","2012","2222","2296","8510","9811"];
@@ -1423,7 +1444,7 @@ function renderAll() {
   note.hidden = !store.demo;
   if (store.demo) note.innerHTML = `<b>Demo mode.</b> ${store.history ? "This is the real Madness Crew history from Challonge, so you can check it before going live. Anything you add here is just for testing." : "These drivers are crew names but the races are made up, so you can try everything."} Pick someone in <i>Try as</i> (top right) to sign up and report races; tick <i>organiser</i> to verify races and run tournaments. Changes stay in this browser only. <button type="button" class="btn ghost small" data-act="demo-reset">Reset demo</button> To go live, follow <code>LEAGUE-SETUP.md</code>.`;
   $("find-names").innerHTML = drivers().sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${esc(p.name)}"></option>`).join("");
-  renderAccount(); renderMe(); prestigeCheck(); renderLadder(); renderH2H(); renderHow(); renderTourList(); renderRaces(); renderSeasons(); renderProfile(); renderRecords(); renderRanks(); renderOrganiser();
+  renderLook(); renderAccount(); renderMe(); prestigeCheck(); renderLadder(); renderH2H(); renderHow(); renderTourList(); renderRaces(); renderSeasons(); renderProfile(); renderRecords(); renderRanks(); renderOrganiser();
 }
 
 // ---------------------------------------------------------------- dialogs
