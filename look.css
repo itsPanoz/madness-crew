@@ -85,3 +85,5 @@ body[data-look="mtm2"] .sec-head h2 { color: #fff200; -webkit-text-stroke: 1.5px
 body[data-look="mtm2"] .btn { background: linear-gradient(180deg, #fff200, #d8a800); color: #141414; border: 2px solid #141414; }
 body[data-look="mtm2"] #latest-hero { background: #0c0c0c repeating-linear-gradient(60deg, #1e1e1e 0 14px, #0a0a0a 14px 22px); border: 6px solid #bbb; border-radius: 40px; }
 body[data-look="mtm1"] section select, body[data-look="mtm1"] section input { background: #fff; color: #000; border: 2px solid; border-color: #404040 #fff #fff #404040; border-radius: 0; }
+/* while the league is still loading, the banner and the sign stay hidden */
+#latest-hero:empty, #city-sign:empty { display: none; }
