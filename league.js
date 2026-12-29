@@ -1640,12 +1640,19 @@ function reportDialog(opt) {
   const st = (t && t.settings) || {};
   repGame = old ? gameOf(old) : t ? "mm1" : curGame;
   const gc = () => gameCfg(repGame);
+  // the game's own tracks / cities, then any custom names already used in it, then "Other" (type a new one)
+  const cityList = () => {
+    const base = gc().cities.filter(c => c !== "Other");
+    const used = [...new Set(L.races.filter(r => gameOf(r) === repGame && r.city && r.city !== "Other" && !base.includes(r.city)).map(r => r.city))].sort((a, b) => a.localeCompare(b));
+    return [...base, ...used, "Other"];
+  };
   const sel = (id, list, val) => `<select id="${id}">${list.map(c => `<option${c === val ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>`;
   const now = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
   const title = t ? `${t.name}${opt.key ? " · " + (L.tours.get(t.id).all ? (L.tours.get(t.id).all[opt.key] || {}).label || opt.key : "match") : opt.round ? ` · round ${opt.round}` : ""}` : "Casual race";
   openDialog(old ? "Edit race" : "Report a race", `<p class="mini">${esc(title)}. <span id="r-how"></span>${opt.key ? " One race per report; report again for the next race of a best-of." : ""}</p>
     <div class="row">${t ? "" : `<label>Game <select id="r-game">${GKEYS.map(k => `<option value="${k}"${k === repGame ? " selected" : ""}>${esc(GAMES[k].short)} · ${esc(GAMES[k].name)}</option>`).join("")}</select></label>`}
-    <label><span id="r-place">${esc(gc().place)}</span> ${sel("r-city", gc().cities, st.city || gc().cities[0])}</label><label>Mode ${sel("r-mode", gc().modes, st.mode || gc().modes[0])}</label>
+    <label><span id="r-place">${esc(gc().place)}</span> ${sel("r-city", cityList(), st.city || gc().cities[0])}</label>
+    <label id="r-city-other-w" hidden>Name <input id="r-city-other" maxlength="60" autocomplete="off" placeholder="Type the ${esc(gc().place.toLowerCase())} name"></label><label>Mode ${sel("r-mode", gc().modes, st.mode || gc().modes[0])}</label>
     <label id="r-race-w">Race <input id="r-race" list="r-races" maxlength="60" autocomplete="off" placeholder="Type or pick a race (optional)"><datalist id="r-races"></datalist></label>
     <label>Played <input type="datetime-local" id="r-when" value="${now}"></label></div>
     <div class="row" id="r-teams-w" hidden><label class="mini"><input type="checkbox" id="r-teams"${teamsOn ? " checked" : ""}> Team game: Cops vs Robbers</label></div>
@@ -1698,7 +1705,8 @@ function reportDialog(opt) {
     }
     // the race name is typed; the list only suggests (Robby 2026-12-22)
     const raceName = $("r-race-w").hidden ? null : $("r-race").value.trim().slice(0, 60) || null;
-    const fields = { game: repGame, city: $("r-city").value, mode: $("r-mode").value, race_name: raceName, played_at: new Date($("r-when").value).toISOString(), note: $("r-note").value.trim() || null };
+    const typed = $("r-city").value === "Other" ? $("r-city-other").value.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+    const fields = { game: repGame, city: typed || $("r-city").value, mode: $("r-mode").value, race_name: raceName, played_at: new Date($("r-when").value).toISOString(), note: $("r-note").value.trim() || null };
     // a screenshot of the result (Robby 2026-12-22): sent to Supabase Storage, its link kept on the race
     if (shotBlob) fields.shot = await store.uploadShot(shotBlob);
     else if (old && old.shot && shotDrop) fields.shot = null;
@@ -1720,6 +1728,7 @@ function reportDialog(opt) {
   // the race list follows the city and mode; scores show for Cops & Robbers, Summit Rumble and score tournaments
   const sync = () => {
     const mode = $("r-mode").value, city = $("r-city").value;
+    $("r-city-other-w").hidden = city !== "Other";
     byScore = st.scoring === "scores" || scoredMode(mode);
     $("r-teams-w").hidden = mode !== "Cops & Robbers" || !!opt.key;
     $("r-how").textContent = byScore ? "Type each driver's score; the highest wins." : "Put the drivers in finishing order.";
@@ -1736,7 +1745,8 @@ function reportDialog(opt) {
     repGame = $("r-game").value; pickI = null; pickModel = null;
     const g = gc();
     $("r-place").textContent = g.place;
-    $("r-city").innerHTML = g.cities.map(c => `<option>${esc(c)}</option>`).join("");
+    $("r-city").innerHTML = cityList().map(c => `<option>${esc(c)}</option>`).join("");
+    $("r-city-other").placeholder = `Type the ${g.place.toLowerCase()} name`;
     $("r-mode").innerHTML = g.modes.map(c => `<option>${esc(c)}</option>`).join("");
     for (const o of order) if (o.car && !isCustomCar(o.car) && carGame(o.car) !== repGame) o.car = "";
     sync();
@@ -1755,7 +1765,7 @@ function reportDialog(opt) {
   $("r-shotprev").addEventListener("change", e => { if (e.target.id === "r-shotdrop") shotDrop = e.target.checked; });
   if (old) {
     // fill in what was saved
-    if (old.city && gc().cities.includes(old.city)) $("r-city").value = old.city;
+    if (old.city && cityList().includes(old.city)) $("r-city").value = old.city;
     if (old.mode && gc().modes.includes(old.mode)) $("r-mode").value = old.mode;
     sync();
     if (old.race_name) $("r-race").value = old.race_name;
