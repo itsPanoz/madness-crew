@@ -137,6 +137,9 @@ const crewTag = p => isCrew(p) ? ` <img class="crewbadge" src="img/logo.png" alt
 
 // Cops & Robbers games (and C&R tournaments) on their own, or everything else (racing)
 const isCnR = (mode, k = curGame) => !!mode && mode === splitMode(k);
+// modes reported by score (highest wins) instead of finishing order
+const SCORE_MODES = ["Cops & Robbers", "Summit Rumble"];
+const scoredMode = mode => SCORE_MODES.includes(mode);
 function gameData(D, k) {
   const races = D.races.filter(r => gameOf(r) === k);
   const ids = new Set(races.map(r => r.id));
@@ -806,7 +809,7 @@ function raceLine(r, openable) {
     `<small>${where}${openable ? ` <span class="opener">${open ? "▲" : "▼"}</span>` : ""}</small><div class="res">${shown}</div>${r.note ? `<small>${esc(r.note)}</small>` : ""}</div>` +
     `<div class="ra">${r.counted ? "" : `<span class="mini warn">not verified yet</span>`}` +
     (canConfirm ? `<button type="button" class="btn small" data-act="confirm" data-id="${r.id}">Verify</button>` : "") +
-    (isOrg && !r.imported ? `<button type="button" class="x" data-act="edit-race" data-id="${r.id}" title="Edit this race">✎</button>` : "") +
+    (isOrg ? `<button type="button" class="x" data-act="edit-race" data-id="${r.id}" title="Edit this race">✎</button>` : "") +
     (canDelete ? `<button type="button" class="x" data-act="del-race" data-id="${r.id}" title="Delete this race">×</button>` : "") + `</div></div>`;
 }
 // newest SENT-IN first: a race typed in today tops the list even when it was played long ago
@@ -1532,17 +1535,17 @@ function editTournamentDialog(t) {
     <label>Name <input id="te-name" maxlength="60" value="${esc(t.name)}"></label>
     <label>Season <select id="te-season"><option value="">none</option>${opt(seasons.map(s => [s.id, s.name]), t.season_id)}</select></label>
     <label>Starts <input type="datetime-local" id="te-start" value="${local(t.starts_at)}"></label>
-    ${imported ? "" : `<label>${esc(gameCfg(tourGame(t)).place || "City")} <select id="te-city"><option value="">any</option>${opt(gameCfg(tourGame(t)).cities.map(c => [c, c]), st.city)}</select></label>
+    ${`<label>${esc(gameCfg(tourGame(t)).place || "City")} <select id="te-city"><option value="">any</option>${opt(gameCfg(tourGame(t)).cities.map(c => [c, c]), st.city)}</select></label>
     <label>Mode <select id="te-mode"><option value="">any</option>${opt(gameCfg(tourGame(t)).modes.map(c => [c, c]), st.mode)}</select></label>
     <label>Results by <select id="te-scoring">${opt([["order", "Finishing order"], ["scores", "Scores"]], st.scoring === "scores" ? "scores" : "order")}</select></label>`}
   </div><label class="block">Rules shown to drivers <textarea id="te-rules" rows="2" maxlength="500">${esc(st.rules || "")}</textarea></label>
-  <p class="mini">The format and bracket settings can't change once a tournament exists.</p>`, "Save", async () => {
+  <p class="mini">The format and bracket settings can't change once a tournament exists.${imported ? " This one is from Challonge: edit its races from the race list." : ""}</p>`, "Save", async () => {
     const name = $("te-name").value.trim();
     if (!name) throw new Error("Give it a name.");
     const s = { ...st };
     const set = (k, v) => { if (v) s[k] = v; else delete s[k]; };
     set("rules", $("te-rules").value.trim());
-    if (!imported) { set("city", $("te-city").value); set("mode", $("te-mode").value); set("scoring", $("te-scoring").value === "scores" ? "scores" : ""); }
+    set("city", $("te-city").value); set("mode", $("te-mode").value); set("scoring", $("te-scoring").value === "scores" ? "scores" : "");
     await store.update("tournaments", { id: t.id }, { name, season_id: $("te-season").value || null, starts_at: $("te-start").value ? new Date($("te-start").value).toISOString() : null, settings: s });
     await logChange(name === t.name ? `edited the tournament ${name}` : `edited the tournament ${t.name} (now called ${name})`);
   });
@@ -1714,10 +1717,10 @@ function reportDialog(opt) {
     }]);
     await store.insert("race_results", rows.map(r => ({ race_id: race.id, ...r })));
   });
-  // the race list follows the city and mode; scores show for Cops & Robbers and score tournaments
+  // the race list follows the city and mode; scores show for Cops & Robbers, Summit Rumble and score tournaments
   const sync = () => {
     const mode = $("r-mode").value, city = $("r-city").value;
-    byScore = st.scoring === "scores" || mode === "Cops & Robbers";
+    byScore = st.scoring === "scores" || scoredMode(mode);
     $("r-teams-w").hidden = mode !== "Cops & Robbers" || !!opt.key;
     $("r-how").textContent = byScore ? "Type each driver's score; the highest wins." : "Put the drivers in finishing order.";
     const track = gc().place === "Track";   // MTM: the track is the race
@@ -1909,7 +1912,7 @@ function tournamentDialog() {
   };
   $("t-format").addEventListener("change", sync);
   // Cops & Robbers tournaments are reported by score (it can still be switched back)
-  $("t-mode").addEventListener("change", () => { $("t-scoring").value = $("t-mode").value === "Cops & Robbers" ? "scores" : "order"; });
+  $("t-mode").addEventListener("change", () => { $("t-scoring").value = scoredMode($("t-mode").value) ? "scores" : "order"; });
   sync();
 }
 
