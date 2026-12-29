@@ -44,7 +44,7 @@ window.LEAGUE = {
       short: "MTM1", name: "Monster Truck Madness", place: "Track",
       cities: ["B.C. Place", "Indiana State Fairgrounds", "RCA Dome", "Tacoma Dome", "Trans World Dome", "A Crazy Eight", "Canyon Adventure", "Mud Pies",
         "Round and Round", "Winding Way", "Arizona", "Highlands Rally", "Yucatan Adventure", "Other"],
-      modes: ["Circuit", "Rally", "Drag"],
+      modes: ["Circuit", "Rally"],
       cars: [],
     },
     mtm2: {
@@ -52,6 +52,7 @@ window.LEAGUE = {
       cities: ["Farm Road 29", "The Heights", "The Graveyard", "Scrapyard Run", "Crazy '98", "Sidewinder Canyon", "Torture Pit", "Voodoo Island", "The Excavation",
         "Tinhorn Junction", "Breakneck Ridge", "Tumbleweed Flats", "Other"],
       modes: ["Circuit", "Rally", "Summit Rumble"],
+      split: "Summit Rumble", splitLabel: "Rumbles", splitShort: "Rumbles", // rated apart from racing, like Cops & Robbers in MM1 / MM2
       cars: [],
     },
   },

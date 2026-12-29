@@ -106,6 +106,12 @@ const GAMES = CFG.games && CFG.games.mm1 ? CFG.games : { mm1: { short: "MM1", na
 const GKEYS = Object.keys(GAMES);
 const gameOf = r => (r && r.game) || "mm1";
 const gameCfg = k => { const g = GAMES[k] || GAMES.mm1; return k === "mm1" || !g.cities ? { ...g, place: "City", cities: CFG.cities, modes: CFG.modes, raceList: CFG.raceList } : g; };
+// the mode rated apart from racing: Cops & Robbers in MM1 / MM2, Summit Rumble ("Rumbles") in MTM2, none in MTM1.
+// Only games that have one show its switches, boxes and labels.
+const splitMode = (k = curGame) => gameCfg(k).split || ((gameCfg(k).modes || []).includes("Cops & Robbers") ? "Cops & Robbers" : null);
+const hasCnR = (k = curGame) => !!splitMode(k);
+const splitLabel = (k = curGame) => gameCfg(k).splitLabel || splitMode(k) || "";
+const splitShort = (k = curGame) => gameCfg(k).splitShort || (splitMode(k) === "Cops & Robbers" ? "CNR" : splitLabel(k));
 let curGame = "mm1";
 try { const k = localStorage.getItem("madness-league-game"); if (GAMES[k]) curGame = k; } catch (e) { /* fine */ }
 let LG = {}, GL = null;   // the League worked out per game; GL = the picked game's
@@ -130,7 +136,7 @@ const isCrew = p => p && (crewSet.has(String(p.src_name || "").toLowerCase()) ||
 const crewTag = p => isCrew(p) ? ` <img class="crewbadge" src="img/logo.png" alt="Madness Crew" title="Madness Crew">` : "";
 
 // Cops & Robbers games (and C&R tournaments) on their own, or everything else (racing)
-const isCnR = mode => mode === "Cops & Robbers";
+const isCnR = (mode, k = curGame) => !!mode && mode === splitMode(k);
 function gameData(D, k) {
   const races = D.races.filter(r => gameOf(r) === k);
   const ids = new Set(races.map(r => r.id));
@@ -139,6 +145,9 @@ function gameData(D, k) {
 function pickGame(k) {
   curGame = GAMES[k] ? k : "mm1";
   try { localStorage.setItem("madness-league-game", curGame); } catch (e) { /* fine */ }
+  if (!hasCnR()) { ladderKind = "race"; recKind = "race"; } // MTM1 / MTM2: racing only
+  else { try { ladderKind = localStorage.getItem("madness-league-kind") || "race"; } catch (e) { /* fine */ } }
+  for (const b of document.querySelectorAll('[data-kind="cnr"], [data-reckind="cnr"]')) b.textContent = splitLabel() || "Cops & Robbers";
   GL = LG[curGame];
   const gd = gameData(D, curGame);
   LK = { race: CORE.compute(splitData(gd, false), CFG, POINTS), cnr: CORE.compute(splitData(gd, true), CFG, POINTS) };
@@ -390,7 +399,7 @@ function renderPeriod() {
   const from = periodStart(now, per), rows = periodRows(kindRaces(k).filter(r => r.at >= from));
   const prevFrom = periodStart(from - 36e5, per);
   const prev = periodRows(kindRaces(k).filter(r => r.at >= prevFrom && r.at < from))[0];
-  const which = k === "race" ? "race" : k === "cnr" ? "Cops & Robbers game" : "race and Cops & Robbers game";
+  const which = k === "race" ? "race" : k === "cnr" ? `${splitLabel()} game` : `race and ${splitLabel()} game`;
   const when = per === "week" ? `this week (since Monday ${fmtDay(from + 12 * 36e5)}, 00:00 US Eastern)`
     : `in ${new Date(from + 12 * 36e5).toLocaleDateString([], { month: "long", year: "numeric" })}`;
   $("ladder-sub").textContent = GAMES[curGame].short + ` · Points from every counted ${which} ${when}: 1 for finishing + 1 for every driver you beat (win an 8-car race = 8).` +
@@ -429,6 +438,8 @@ function renderLadder() {
   for (const b of document.querySelectorAll("[data-period]")) b.setAttribute("aria-pressed", String(b.dataset.period === boardPeriod));
   const sortSeg = document.querySelector('[aria-label="Sort the ladder by"]');
   if (sortSeg) sortSeg.hidden = boardPeriod !== "all";
+  const kindSeg = document.querySelector('[aria-label="Which games"]');
+  if (kindSeg) kindSeg.hidden = !hasCnR();
   if (boardPeriod !== "all") {
     for (const b of document.querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", String(b.dataset.kind === ladderKind));
     renderPeriod();
@@ -447,10 +458,10 @@ function renderLadder() {
     ranked = all.filter(p => S(p).races).sort((a, b) => S(b).wins - S(a).wins || S(b).podiums - S(a).podiums || S(b).ratingValue - S(a).ratingValue);
     rest = all.filter(p => !S(p).races);
   }
-  const which = k === "race" ? "racing" : k === "cnr" ? "Cops & Robbers" : "every game, racing and Cops & Robbers together";
+  const which = k === "race" ? "racing" : k === "cnr" ? splitLabel() : `every game, racing and ${splitLabel()} together`;
   $("ladder-sub").textContent = GAMES[curGame].short + " · " + (ladderSort === "rating"
     ? `Skill rating from ${which}. It needs ${min} ${word} to get a place; new drivers start at 1000.`
-    : ladderSort === "level" ? "Everyone by total XP, prestige included (one level for every game, racing and Cops & Robbers)." : `Most wins in ${which}.`);
+    : ladderSort === "level" ? `Everyone by total XP, prestige included (one level for every game${hasCnR() ? `, racing and ${splitLabel()}` : ""}).` : `Most wins in ${which}.`);
   for (const b of document.querySelectorAll("[data-sort]")) b.setAttribute("aria-pressed", String(b.dataset.sort === ladderSort));
   for (const b of document.querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", String(b.dataset.kind === ladderKind));
   const row = (p, i) => {
@@ -1101,11 +1112,15 @@ function kindBoxes(p) {
       `<div class="krow"><span>W–L vs drivers</span><span>${wlText(s)}${wlOf(s).pct != null ? ` (${wlOf(s).pct}%)` : ""}</span></div>` +
       `<div class="krow"><span>Podium rate</span><span>${s.races ? Math.round(100 * s.podiums / s.races) + "%" : "–"}</span></div></div>`;
   };
-  return `<div class="kboxes">${box("race", "Racing", "kr")}${box("cnr", "Cops &amp; Robbers", "kc")}</div>`;
+  return `<div class="kboxes">${box("race", "Racing", "kr")}${hasCnR() ? box("cnr", esc(splitLabel()), "kc") : ""}</div>`;
 }
 
 // drivers that races made (sent by the game, or typed into a report): a quick delete for typos and one-offs
 const low = s => String(s || "").toLowerCase();
+// names compared the way the database's one-name-per-driver rule sees them: capitals, extra or
+// doubled spaces and look-alike characters don't make a new driver ("km " is KM)
+const sameName = s => String(s || "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+const nameMatch = (p, name) => sameName(p.name) === sameName(name) || (p.aliases || []).some(y => sameName(y) === sameName(name));
 function newDriversHtml() {
   const made = drivers().filter(p => p.source).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   if (!made.length) return `<h3 class="h3">New drivers from races</h3><p class="mini">None. Names a race brings in that aren't on the League show up here, to keep or delete.</p>`;
@@ -1168,7 +1183,7 @@ function renderProfile() {
     <div class="gratings">${GKEYS.map(k => { const g = LG[k] && LG[k].P.get(p.id); return `<div class="${k === curGame ? "on" : ""}"><b>${g && g.races ? g.ratingValue : "–"}</b><span>${esc(GAMES[k].short)} ${g && g.races ? `rating · ${g.races} ${g.races === 1 ? "game" : "games"}` : "· no races"}</span></div>`; }).join("")}</div>
     <div class="stats">
       <div class="stat"><b>${p.races ? p.ratingValue : "–"}</b><span>rating, all games (peak ${peak || "–"})</span></div>
-      <div class="stat"><b>${p.races}</b><span>games played</span><small>${esc(GAMES[curGame].short)}: ${statOf(p, "race").races} Races · ${statOf(p, "cnr").races} CNR</small></div>
+      <div class="stat"><b>${p.races}</b><span>games played</span><small>${esc(GAMES[curGame].short)}: ${statOf(p, "race").races} Races${hasCnR() ? ` · ${statOf(p, "cnr").races} ${esc(splitShort())}` : ""}</small></div>
       <div class="stat"><b>${wlText(p)}</b><span>won–lost vs other drivers${wlOf(p).pct != null ? ` (${wlOf(p).pct}%)` : ""}</span></div>
       ${(o => o.w + o.l ? `<div class="stat"><b>${rec(o.w, o.l)}</b><span>1v1 record</span><small>2-player games and bracket matches</small></div>` : "")([...p.h2h.values()].reduce((s, h) => ({ w: s.w + h.mw, l: s.l + h.ml }), { w: 0, l: 0 }))}
       <div class="stat"><b>${p.wins}</b><span>wins</span></div>
@@ -1291,13 +1306,15 @@ function renderRecords() {
   // the record tiles are for racing or for Cops & Robbers (the switch); the wall, seasons and prestige roll cover everything
   const S = p => statOf(p, recKind), word = gamesWord(recKind);
   for (const b of document.querySelectorAll("[data-reckind]")) b.setAttribute("aria-pressed", String(b.dataset.reckind === recKind));
+  const recSeg = document.querySelector('[aria-label="Records for"]');
+  if (recSeg) recSeg.hidden = !hasCnR();
   const rated = ps.filter(p => S(p).races >= MIN_RATED());
   const top = (list, score) => list.filter(p => score(p) > 0).sort((a, b) => score(b) - score(a))[0];
   const tile = (title, p, value, detail) => `<div class="rtile"><span class="mini">${title}</span>${p ? who(p, { size: 22 }) : `<span class="none">Nobody yet</span>`}<b>${p ? value : ""}</b>${detail ? `<small>${detail}</small>` : ""}</div>`;
   const wins = top(ps, p => S(p).wins), races = top(ps, p => S(p).races), streak = top(ps, p => S(p).bestStreak ? S(p).bestStreak.n : 0);
   const peak = top(rated, p => peakOf(S(p))), tw = top(ps, p => S(p).tournaments.filter(x => x.place === 1).length);
   const u = LK[recKind] ? LK[recKind].upset : L.upset;
-  const label = recKind === "cnr" ? "Cops & Robbers" : "race";
+  const label = recKind === "cnr" ? splitLabel() : "race";
   const records = [
     tile(`Most ${label} wins`, wins, wins && S(wins).wins, wins && `from ${S(wins).races} ${word}`),
     tile(`Most ${word}`, races, races && S(races).races),
@@ -1515,8 +1532,8 @@ function editTournamentDialog(t) {
     <label>Name <input id="te-name" maxlength="60" value="${esc(t.name)}"></label>
     <label>Season <select id="te-season"><option value="">none</option>${opt(seasons.map(s => [s.id, s.name]), t.season_id)}</select></label>
     <label>Starts <input type="datetime-local" id="te-start" value="${local(t.starts_at)}"></label>
-    ${imported ? "" : `<label>City <select id="te-city"><option value="">any</option>${opt(CFG.cities.map(c => [c, c]), st.city)}</select></label>
-    <label>Mode <select id="te-mode"><option value="">any</option>${opt(CFG.modes.map(c => [c, c]), st.mode)}</select></label>
+    ${imported ? "" : `<label>${esc(gameCfg(tourGame(t)).place || "City")} <select id="te-city"><option value="">any</option>${opt(gameCfg(tourGame(t)).cities.map(c => [c, c]), st.city)}</select></label>
+    <label>Mode <select id="te-mode"><option value="">any</option>${opt(gameCfg(tourGame(t)).modes.map(c => [c, c]), st.mode)}</select></label>
     <label>Results by <select id="te-scoring">${opt([["order", "Finishing order"], ["scores", "Scores"]], st.scoring === "scores" ? "scores" : "order")}</select></label>`}
   </div><label class="block">Rules shown to drivers <textarea id="te-rules" rows="2" maxlength="500">${esc(st.rules || "")}</textarea></label>
   <p class="mini">The format and bracket settings can't change once a tournament exists.</p>`, "Save", async () => {
@@ -1642,10 +1659,17 @@ function reportDialog(opt) {
     if (order.length < 2) throw new Error("A race needs at least 2 drivers.");
     // names typed in as new: make those drivers now (organisers only), then save as usual
     // (Robby 2026-12-12: anyone can type a new name now; supabase/report-names.sql lets them)
+    // a "new" name that's really someone on the League (or a driver an organiser removed): use them,
+    // or say so plainly, instead of the database's "duplicate key" error
+    for (const o of order.filter(o => !o.id && o.newName)) {
+      const p = [...L.P.values()].find(x => nameMatch(x, o.newName));
+      if (p && p.hidden) throw new Error(`"${o.newName}" was removed from the League by an organiser. Ask an organiser to bring them back, or use another name.`);
+      if (p) { o.id = p.id; delete o.newName; }
+    }
     const fresh = order.filter(o => !o.id && o.newName);
     if (fresh.length) {
       const made = await store.insert("players", fresh.map(o => ({ name: o.newName, source: "report" })));
-      for (const o of fresh) o.id = (made.find(m => low(m.name) === low(o.newName)) || {}).id;
+      for (const o of fresh) o.id = (made.find(m => sameName(m.name) === sameName(o.newName)) || {}).id;
       if (isOrg) await logChange(`added ${fresh.map(o => o.newName).join(", ")} from a race report`);
     }
     if (!isOrg && !(me && order.some(o => o.id === me.id))) throw new Error("You can only report races you were in.");
@@ -1824,11 +1848,11 @@ function drawCarPick() {
 // a typed name: a driver on the League (name or other name), or a new one made when the race is saved
 function addTyped() {
   const box = $("r-find");
-  const name = box ? box.value.trim().slice(0, 32) : "";
+  const name = box ? box.value.replace(/\s+/g, " ").trim().slice(0, 32) : "";
   if (!name) return;
-  const known = drivers().find(x => low(x.name) === low(name) || (x.aliases || []).some(y => low(y) === low(name)));
+  const known = drivers().find(x => nameMatch(x, name));
   if (known) { if (!order.some(o => o.id === known.id)) order.push({ id: known.id, dnf: false, score: "", car: "" }); }
-  else if (!order.some(o => o.newName && low(o.newName) === low(name))) order.push({ id: null, newName: name, dnf: false, score: "", car: "" });
+  else if (!order.some(o => o.newName && sameName(o.newName) === sameName(name))) order.push({ id: null, newName: name, dnf: false, score: "", car: "" });
   box.value = "";
   drawOrder(false);
   box.focus();
@@ -1842,8 +1866,8 @@ function tournamentDialog() {
     <label>Format <select id="t-format">${opt(Object.entries(CORE.FORMATS).filter(([k]) => k !== "imported"), "double_elim")}</select></label>
     <label>Season <select id="t-season"><option value="">none</option>${opt(seasons.map(s => [s.id, s.name]), seasons[0] && seasons[0].id)}</select></label>
     <label>Starts <input type="datetime-local" id="t-start"></label>
-    <label>City <select id="t-city"><option value="">any</option>${opt(CFG.cities.map(c => [c, c]))}</select></label>
-    <label>Mode <select id="t-mode"><option value="">any</option>${opt(CFG.modes.map(c => [c, c]))}</select></label>
+    <label>${esc(gameCfg(curGame).place || "City")} <select id="t-city"><option value="">any</option>${opt(gameCfg(curGame).cities.map(c => [c, c]))}</select></label>
+    <label>Mode <select id="t-mode"><option value="">any</option>${opt(gameCfg(curGame).modes.map(c => [c, c]))}</select></label>
     <label>Results by <select id="t-scoring">${opt([["order", "Finishing order"], ["scores", "Scores"]], "order")}</select></label>
     <label data-f="single_elim double_elim round_robin swiss">Best of <select id="t-bo">${opt([["1", "1 race"], ["3", "3 races"], ["5", "5 races"]], "1")}</select></label>
     <label data-f="double_elim"><span><input type="checkbox" id="t-reset" checked> Grand final reset</span></label>
