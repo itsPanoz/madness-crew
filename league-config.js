@@ -50,9 +50,7 @@ window.LEAGUE = {
     mtm2: {
       short: "MTM2", name: "Monster Truck Madness 2", place: "Track",
       cities: ["Farm Road 29", "The Heights", "The Graveyard", "Scrapyard Run", "Crazy '98", "Sidewinder Canyon", "Torture Pit", "Voodoo Island", "The Excavation",
-        "Tinhorn Junction", "Breakneck Ridge", "Tumbleweed Flats",
-        "Arena Rumble", "Pyramid Rumble", "Hypercube Rumble", // the Summit Rumble maps
-        "Other"],
+        "Tinhorn Junction", "Breakneck Ridge", "Tumbleweed Flats", "Other"],
       modes: ["Circuit", "Rally", "Summit Rumble"],
       split: "Summit Rumble", splitLabel: "Rumbles", splitShort: "Rumbles", // rated apart from racing, like Cops & Robbers in MM1 / MM2
       cars: [],
