@@ -602,11 +602,19 @@
       p.recent.reverse();
       // when they first had enough XP for each prestige (index 1-maxPrestige), and for Madness Master (maxPrestige + 1)
       const LR = levelRules(cfg);
-      p.unlocks = []; p.unlocksSent = [];   // unlocksSent: when the race that did it was sent in (for the race feed)
+      p.unlocks = []; p.unlocksSent = [];
+      // unlocks: by when the races were played. unlocksSent: by when the XP actually came in (the race was sent),
+      // which is the real moment someone hit a prestige: a race played earlier but reported later counts on the
+      // day it was reported, not on its old date (Panoz 2026-12-29: P4 showed on the 18th, it was hit on the 27th)
       let sum = 0, n = 1;
-      for (const [at, x, sent] of p.xpLog.slice().sort((a, b) => a[0] - b[0])) {
+      for (const [at, x] of p.xpLog.slice().sort((a, b) => a[0] - b[0])) {
         sum += x;
-        while (n <= LR.maxPrestige + 1 && sum >= n * LR.perPrestige) { p.unlocksSent[n] = sent || at; p.unlocks[n++] = at; }
+        while (n <= LR.maxPrestige + 1 && sum >= n * LR.perPrestige) p.unlocks[n++] = at;
+      }
+      sum = 0; n = 1;
+      for (const [at, x, sent] of p.xpLog.slice().sort((a, b) => (a[2] || a[0]) - (b[2] || b[0]) || a[0] - b[0])) {
+        sum += x;
+        while (n <= LR.maxPrestige + 1 && sum >= n * LR.perPrestige) p.unlocksSent[n++] = sent || at;
       }
       // rival: raced together the most-even record, given enough races together
       const close = [...p.h2h.values()].filter(h => h.races >= (cfg.rivalMinRaces || 10) && !R(h.id).hidden);

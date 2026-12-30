@@ -132,6 +132,7 @@ let claims = [];      // organisers: who asked to be which driver
 let boardPeriod = "all";
 try { boardPeriod = localStorage.getItem("madness-league-period") || "all"; } catch (e) { /* fine */ }
 let mineOnly = false;
+let feedTab = "results"; // Latest results: "results" (races) or "prest" (prestige-ups, on their own tab: Panoz 2026-12-29)
 let feedShown = 15;   // how many races the Latest results list shows (Show more adds 30)
 
 const P = id => L.P.get(id);
@@ -428,9 +429,10 @@ function wlOf(s) {
 }
 const wlText = s => { const r = wlOf(s); return r.w + r.l ? `${r.w}–${r.l}` : "–"; };
 // the car a driver drives most (races that carry cars: sent by the game, or picked in a report)
-function favouriteCar(p) {
+// a driver's most-used car / truck in one game (the picked one if none given): every mode counts
+function favouriteCar(p, g = curGame) {
   const n = new Map(), paint = new Map();
-  for (const r of L.races) if (gameOf(r) === curGame) for (const x of r.results) {   // the picked game's races only
+  for (const r of L.races) if (gameOf(r) === g) for (const x of r.results) {
     if (x.player_id !== p.id || !x.car) continue;
     const m = isCustomCar(x.car) ? x.car : String(x.car).replace(/_\d+$/, "");
     n.set(m, (n.get(m) || 0) + 1);
@@ -520,7 +522,7 @@ function renderTourList() {
 }
 
 function matchBox(t, m, v) {
-  const nm = id => id === null ? `<i class="bye">bye</i>` : id === undefined ? `<i class="tbd">waiting</i>` : esc(nameOf(id));
+  const nm = id => id === null ? `<i class="bye">bye</i>` : id === undefined ? `<i class="tbd">waiting</i>` : bkAv(id) + esc(nameOf(id));
   const side = (id, wins) => `<div class="side${m.done && m.winner === id && id ? " won" : ""}${me && id === me.id ? " mine" : ""}"><span>${nm(id)}</span><b>${m.a != null && m.b != null ? wins : ""}</b></div>`;
   const ready = m.a && m.b && !m.done && t.status === "live";
   const can = ready && (isOrg || (me && (me.id === m.a || me.id === m.b)));
@@ -584,13 +586,20 @@ function canReport(t, m) {
   const ready = m.a && m.b && !m.done && t.status === "live";
   return ready && (isOrg || (me && (me.id === m.a || me.id === m.b)));
 }
+// a driver's profile picture (or their first letter) for bracket rows (Panoz 2026-12-29)
+function bkAv(id) {
+  const p = P(id); if (!p) return "";
+  // the first letter sits under the picture, so a picture that fails to load still leaves the letter
+  const pic = esc((p.name[0] || "?").toUpperCase()) + (p.avatar_url && !p.hidden ? `<img class="pic" src="${esc(p.avatar_url)}" alt="" loading="lazy" onerror="this.remove()">` : "");
+  return `<span class="av bk-av" style="background:${colour(p.name)}" aria-hidden="true">${pic}</span>`;
+}
 function bkName(id, v) {
   if (id === null) return `<span class="bk-nm"><i class="bye">bye</i></span>`;
   if (id === undefined) return `<span class="bk-nm"><i class="tbd">waiting</i></span>`;
   const seed = v.seeds.indexOf(id) + 1;
-  if (seedPick.t) return `<span class="bk-nm${seedPick.sel === id ? " me" : ""}" role="button" tabindex="0" data-act="seed-pick" data-t="${seedPick.t}" data-id="${id}" title="Tap another driver to swap">${seed ? `<small>${seed}</small>` : ""}${esc(nameOf(id))}</span>`;
-  if (P(id) && P(id).hidden) return `<span class="bk-nm former" title="No longer in the League">${seed ? `<small>${seed}</small>` : ""}${esc(nameOf(id))}</span>`;
-  return `<span class="bk-nm${follow === id ? " me" : ""}${me && me.id === id ? " mine" : ""}" role="button" tabindex="0" data-act="follow" data-id="${id}">${seed ? `<small>${seed}</small>` : ""}${esc(nameOf(id))}</span>`;
+  if (seedPick.t) return `<span class="bk-nm${seedPick.sel === id ? " me" : ""}" role="button" tabindex="0" data-act="seed-pick" data-t="${seedPick.t}" data-id="${id}" title="Tap another driver to swap">${seed ? `<small>${seed}</small>` : ""}${bkAv(id)}${esc(nameOf(id))}</span>`;
+  if (P(id) && P(id).hidden) return `<span class="bk-nm former" title="No longer in the League">${seed ? `<small>${seed}</small>` : ""}${bkAv(id)}${esc(nameOf(id))}</span>`;
+  return `<span class="bk-nm${follow === id ? " me" : ""}${me && me.id === id ? " mine" : ""}" role="button" tabindex="0" data-act="follow" data-id="${id}">${seed ? `<small>${seed}</small>` : ""}${bkAv(id)}${esc(nameOf(id))}</span>`;
 }
 function bkRows(v, m, byKey) {
   const row = (id, wins, s) => {
@@ -866,15 +875,17 @@ function renderRaces() {
   if (mb) { mb.hidden = !me; mb.setAttribute("aria-pressed", String(!!(me && mineOnly))); }
   const all = L.races.slice().sort((a, b) => b.at - a.at || sentAt(b) - sentAt(a)).filter(r => gameOf(r) === curGame).filter(r => !(me && mineOnly) || r.results.some(x => x.player_id === me.id));
   const list = all.slice(0, feedShown);
-  // prestige-ups since the oldest race shown, in among the races by time
-  const oldest = list.length ? list[list.length - 1].at : 0;
-  // (and the 3 newest of the last 30 days, so a prestige-up doesn't drop off the feed at once)
-  const ev = prestigeEvents().filter(e => !(me && mineOnly) || e.p.id === me.id).filter((e, i) => e.at >= oldest || (i < 3 && e.at > Date.now() - 30 * 864e5));
-  const rows = list.map(r => ({ t: r.at, html: raceLine(r, true) + (openRace === r.id ? raceDetail(r) : "") }))
-    .concat(ev.map(e => ({ t: e.at, html: prestigeLine(e) }))).sort((a, b) => b.t - a.t);
-  $("race-feed").innerHTML = (rows.map(x => x.html).join("") ||
-    `<div class="feed-row"><span class="none">No races yet.</span></div>`) +
-    (all.length > feedShown ? `<div class="feed-row"><button type="button" class="btn ghost small" data-act="feed-more">Show more (${all.length - feedShown} older)</button></div>` : "");
+  for (const b of document.querySelectorAll("#feed-tabs [data-act=feed-tab]")) b.setAttribute("aria-selected", String(b.dataset.id === feedTab));
+  const more = n => n > feedShown ? `<div class="feed-row"><button type="button" class="btn ghost small" data-act="feed-more">Show more (${n - feedShown} older)</button></div>` : "";
+  if (feedTab === "prest") {
+    // prestige-ups on their own tab (one level for every game, so not split by game)
+    const ev = prestigeEvents().filter(e => !(me && mineOnly) || e.p.id === me.id);
+    $("race-feed").innerHTML = (ev.slice(0, feedShown).map(prestigeLine).join("") ||
+      `<div class="feed-row"><span class="none">No prestige-ups yet.</span></div>`) + more(ev.length);
+    return;
+  }
+  $("race-feed").innerHTML = (list.map(r => raceLine(r, true) + (openRace === r.id ? raceDetail(r) : "")).join("") ||
+    `<div class="feed-row"><span class="none">No races yet.</span></div>`) + more(all.length);
 }
 // a "Prestige up!" card the first time you open the site after going up (or after prestige became automatic)
 let prestigeShownFor = null;
@@ -1207,7 +1218,8 @@ function renderProfile() {
       <div class="stat"><b>${p.xp.toLocaleString()}</b><span>total XP</span></div>
       <div class="stat"><b>${p.tournaments.filter(x => x.place === 1).length}</b><span>tournaments won</span></div>
       <div class="stat"><b>${p.bestStreak ? p.bestStreak.n : 0}</b><span>longest win streak${p.streak > 1 ? ` (on ${p.streak} now)` : ""}</span></div>
-      ${(f => f ? `<div class="stat fav">${carImg(f.car, "favcar")}<span>favourite ${GAMES[curGame].place === "Track" ? "truck" : "car"}: ${esc(carName(f.car))} (${f.count} ${f.count === 1 ? "race" : "races"})</span></div>` : "")(favouriteCar(p))}
+      ${(f => f ? `<div class="stat fav">${carImg(f.car, "favcar")}<span>favourite ${GAMES[curGame].place === "Track" ? "truck" : "car"}: ${esc(carName(f.car))} (${f.count} ${f.count === 1 ? "game" : "games"})</span></div>` : "")(favouriteCar(p))}
+      ${(list => list.length ? `<div class="stat favs"><span>in their other games:</span>${list.map(([g, f]) => `<span class="favother" title="${esc(GAMES[g].name)}: ${esc(carName(f.car))} (${f.count} ${f.count === 1 ? "game" : "games"})"><span class="gtag g-${g}">${esc(GAMES[g].short)}</span>${carImg(f.car, "favmini")}<small>${esc(carName(f.car))}</small></span>`).join("")}</div>` : "")(GKEYS.filter(g => g !== curGame).map(g => [g, favouriteCar(p, g)]).filter(([, f]) => f))}
     </div>
     ${titlesHtml(p)}
     ${kindBoxes(p)}
@@ -1360,11 +1372,12 @@ function renderRecords() {
   const R = CORE.levelRules(CFG);
   const roll = [];
   for (let n = 1; n <= R.maxPrestige + 1; n++) {
-    const first = ps.filter(p => p.unlocks[n]).sort((a, b) => a.unlocks[n] - b.unlocks[n])[0];
+    const when = p => (p.unlocksSent && p.unlocksSent[n]) || p.unlocks[n];   // when they really hit it (see league-core)
+    const first = ps.filter(p => p.unlocks[n]).sort((a, b) => when(a) - when(b))[0];
     const rank = n > R.maxPrestige ? CORE.MASTER : CORE.PRESTIGES[n];
     const fake = { prestige: Math.min(n, R.maxPrestige), level: 1, master: n > R.maxPrestige, masterLevel: 1, rank };
     roll.push(`<div class="proll${first ? "" : " empty"}">${emblem(fake, 30)}<span style="color:${rank.colour}">${esc(n > R.maxPrestige ? rank.name : `P${n} ${rank.name}`)}</span>` +
-      `${first ? `<span>${who(first, { size: 18, noEmblem: true })}<small>${fmtDay(first.unlocks[n])}</small></span>` : `<small class="none">Nobody yet</small>`}</div>`);
+      `${first ? `<span>${who(first, { size: 18, noEmblem: true })}<small>${fmtDay(when(first))}</small></span>` : `<small class="none">Nobody yet</small>`}</div>`);
   }
 
   $("records-body").innerHTML = `
@@ -2165,6 +2178,7 @@ document.addEventListener("click", e => {
     }
     case "mine-only": mineOnly = !mineOnly; feedShown = 15; renderRaces(); break;
     case "feed-more": feedShown += 30; renderRaces(); break;
+    case "feed-tab": feedTab = id === "prest" ? "prest" : "results"; feedShown = 15; renderRaces(); break;
     case "r-up": { pickI = null; const i = +b.dataset.i; [order[i - 1], order[i]] = [order[i], order[i - 1]]; drawOrder($("r-order").dataset.fixed); break; }
     case "r-down": { pickI = null; const i = +b.dataset.i; [order[i + 1], order[i]] = [order[i], order[i + 1]]; drawOrder($("r-order").dataset.fixed); break; }
     case "r-team": { const o = order[+b.dataset.i]; if (o) { o.team = o.team === "cops" ? "robbers" : "cops"; drawOrder($("r-order").dataset.fixed); } break; }
