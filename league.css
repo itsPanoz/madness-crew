@@ -540,3 +540,12 @@ img.favmini { height: 22px; width: auto; }
 /* Madness Master: every colour, gleaming */
 [data-p][data-p="m"]  { --g: 9px; background-image: linear-gradient(90deg, #ff2f6d, #ff9a1a, #ffe14a, #39ff7a, #2fb8ff, #b26bff, #ff2f6d); background-size: 200% 100%; animation: n-flow 2.4s linear infinite, n-dglow 1.4s ease-in-out infinite }
 @media (prefers-reduced-motion: reduce) { [data-p] { animation: none !important } }
+
+/* champions wall: the winner column is as wide as the longest name, so every name fits on one line (Panoz 2026-12-30) */
+@media (min-width: 641px) {
+  .champs:has(.wall-row) { display: grid; grid-template-columns: 92px 24px max-content minmax(0, 1.3fr) minmax(0, 1.2fr); column-gap: 10px; align-content: start; }
+  .champs .wall-year, .champs .wall-row { grid-column: 1 / -1; }
+  .champs .wall-row { grid-template-columns: subgrid; }
+}
+.wall-champ b { overflow-wrap: normal; white-space: nowrap; }
+.wall-row .nw { white-space: nowrap; }

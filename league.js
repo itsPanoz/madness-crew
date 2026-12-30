@@ -1410,7 +1410,7 @@ function renderRecords() {
   const wallRows = champs.filter(c => { const w = c.podium.find(x => x.place === 1); return w && !(P(w.id) && P(w.id).hidden); });
   const byYear = new Map();
   for (const c of wallRows) { const y = c.at ? new Date(c.at).getFullYear() : "Undated"; (byYear.get(y) || byYear.set(y, []).get(y)).push(c); }
-  const podName = (c, n) => { const x = c.podium.find(y => y.place === n); return x ? `${n === 2 ? "2nd" : "3rd"} ${esc(nameOf(x.id))}` : ""; };
+  const podName = (c, n) => { const x = c.podium.find(y => y.place === n); return x ? `<span class="nw">${n === 2 ? "2nd" : "3rd"} ${esc(nameOf(x.id))}</span>` : ""; };
   const wall = [...byYear].map(([y, list]) => `<div class="wall-year">${y}</div>` + list.map(c => { const w = c.podium.find(x => x.place === 1);
     return `<button type="button" class="wall-row" data-act="open-t" data-id="${c.t.id}"><span class="mini">${c.at ? fmtDay(c.at) : ""}</span><img class="cup" src="img/trophy-1.png" alt="">` +
       `<span class="wall-champ">${bkAv(w.id)}<b>${esc(nameOf(w.id))}</b></span><span class="wall-t">${esc(c.t.name)}</span><span class="mini">${[podName(c, 2), podName(c, 3)].filter(Boolean).join(" · ")}</span></button>`; }).join("")).join("");
@@ -1440,7 +1440,7 @@ function renderRecords() {
     <div class="card"><h3 class="h3">Champions · ${esc(GAMES[curGame].short)}</h3>
       <div class="twocol"><div class="champs">${wall || `<p class="none">No finished ${esc(GAMES[curGame].short)} tournaments yet.</p>`}</div>
       <div><h4>Trophy cabinet</h4><div class="tw"><table><thead><tr><th>Driver</th><th class="num">1st</th><th class="num">2nd</th><th class="num">3rd</th></tr></thead><tbody>${cupRows.map(([id, c]) => `<tr><td>${who(P(id), { size: 24 })}</td><td class="num pts">${c[0]}</td><td class="num">${c[1]}</td><td class="num">${c[2]}</td></tr>`).join("")}</tbody></table></div></div></div></div>
-    <div class="card"><h3 class="h3">Season winners</h3><div class="rtiles">${seasons || `<p class="none">No seasons yet.</p>`}</div></div>
+    <!-- Season winners hidden (Panoz 2026-12-30) -->
     <div class="card"><h3 class="h3">Prestige roll</h3><p class="mini">The first driver to earn enough XP for each prestige.</p><div class="prolls">${roll.join("")}</div></div>`;
 }
 
