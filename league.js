@@ -296,23 +296,24 @@ function emblem(lv, px) {
       [0, 1, 2, 3, 4, 5].map(i => `<circle cx="${8.5 + i * 3}" cy="8.2" r="1.05" fill="${i <= t ? tier : "#ffffff30"}"/>`).join("") +
       `<text x="16" y="22.4" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${lv.level >= 10 ? 12 : 13}" fill="${tier}">${lv.level}</text>`;
   } else {
-    // a star in the prestige colour with the prestige number; more points every few prestiges.
-    // 11-20 start the points over and add a ring (11+) and a second, dashed ring (16+)
+    // a star in the prestige colour; more points every few prestiges. 11-20 start the points over and add a ring (11+),
+    // which turns dashed with a dotted outer ring at 16+
     // the star shows the driver's level; hovering shows the prestige (Panoz 2026-12-30). The prestige guide, roll,
     // feed and pop-up pass showP to show the prestige number instead.
     const p = lv.prestige, round = p > 10 ? p - 10 : p, num = lv.showP ? p : lv.level;
     const pts = round >= 7 ? 8 : round >= 4 ? 6 : 5;
+    // sunburst coin (Panoz 2026-12-30): the star's points burst out from behind a round coin that holds the number
+    const R = p > 10 ? 14 : 15.5;
     let d = "";
     for (let i = 0; i < pts * 2; i++) {
-      const r = i % 2 ? 8.6 : 14.5, a = (Math.PI * i) / pts - Math.PI / 2;
+      const r = i % 2 ? 9 : R, a = (Math.PI * i) / pts - Math.PI / 2;
       d += (i ? "L" : "M") + (16 + r * Math.cos(a)).toFixed(1) + " " + (16 + r * Math.sin(a)).toFixed(1) + " ";
     }
-    const rings = (p > 10 ? `<circle class="e-r1" cx="16" cy="16" r="15" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="${p > 15 ? "6 2" : "none"}"/>` : "") +
-      (p > 15 ? `<circle class="e-r2" cx="16" cy="16" r="12.6" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 1.5"/>` : "");
-    body = rings + `<g class="e-star"><g${p > 10 ? ` transform="translate(16 16) scale(0.86) translate(-16 -16)"` : ""}><path d="${d}Z" fill="${c}" stroke="#101410" stroke-width="1.4" stroke-linejoin="round"/></g>` +
-      // the number sits outside the shrunk star so two-digit levels stay readable (Panoz 2026-12-30)
-      `<circle cx="16" cy="16" r="7.4" fill="#101410" fill-opacity=".5"/>` +
-      `<text x="16" y="${num >= 10 ? 20 : 20.5}" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${num >= 10 ? 11 : 12.5}" letter-spacing="-0.4" fill="#fff" stroke="#101410" stroke-width="1.6" paint-order="stroke">${num}</text></g>` + (p > 15 ? EMB_SPARKS : "");
+    const rings = (p > 10 ? `<circle class="e-r1" cx="16" cy="16" r="15.6" fill="none" stroke="${c}" stroke-width="1.3" stroke-dasharray="${p > 15 ? "3 1.6" : "none"}"/>` : "") +
+      (p > 15 ? `<circle class="e-r2" cx="16" cy="16" r="17.6" fill="none" stroke="${c}" stroke-width=".7" stroke-dasharray="1 2.4" opacity=".8"/>` : "");
+    body = rings + `<g class="e-star"><path d="${d}Z" fill="${c}" stroke="#101410" stroke-width="1.2" stroke-linejoin="round"/></g>` +
+      `<circle class="e-coin" cx="16" cy="16" r="9.6" fill="#101410" stroke="${c}" stroke-width="1.6"/>` +
+      `<text x="16" y="${num >= 10 ? 20.3 : 20.6}" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${num >= 10 ? 12.5 : 13.5}" fill="#fff">${num}</text>` + (p > 15 ? EMB_SPARKS : "");
   }
   const label = lv.master ? `${lv.rank.name} ${lv.masterLevel}` : lv.prestige ? (lv.showP ? `Prestige ${lv.prestige} · ${lv.rank.name}` : `Prestige ${lv.prestige} · ${lv.rank.name} · Level ${lv.level}`) : `Level ${lv.level}`;
   // animation tier: the higher the prestige, the more it moves (Panoz 2026-12-30)
