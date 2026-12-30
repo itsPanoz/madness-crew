@@ -1259,7 +1259,7 @@ function renderProfile() {
       <div class="stat"><b>${p.races ? p.ratingValue : "–"}</b><span>rating, all games (peak ${peak || "–"})</span></div>
       <div class="stat"><b>${p.races}</b><span>games played</span><small>${esc(GAMES[curGame].short)}: ${statOf(p, "race").races} Races${hasCnR() ? ` · ${statOf(p, "cnr").races} ${esc(splitShort())}` : ""}</small></div>
       <div class="stat"><b>${wlText(p)}</b><span>won–lost vs other drivers${wlOf(p).pct != null ? ` (${wlOf(p).pct}%)` : ""}</span></div>
-      ${(o => o.w + o.l ? `<div class="stat"><b>${rec(o.w, o.l)}</b><span>1v1 record</span><small>2-player games and bracket matches</small></div>` : "")([...p.h2h.values()].reduce((s, h) => ({ w: s.w + h.mw, l: s.l + h.ml }), { w: 0, l: 0 }))}
+      ${(o => o.w + o.l ? `<div class="stat" title="2-player games and bracket matches"><b>${o.w}–${o.l}</b><span>1v1 record (${Math.round((100 * o.w) / (o.w + o.l))}%)</span></div>` : "")([...p.h2h.values()].reduce((s, h) => ({ w: s.w + h.mw, l: s.l + h.ml }), { w: 0, l: 0 }))}
       <div class="stat"><b>${p.wins}</b><span>wins</span></div>
       <div class="stat"><b>${p.podiums}</b><span>podiums</span></div>
       <div class="stat"><b>${p.beaten}</b><span>drivers beaten</span></div>
