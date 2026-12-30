@@ -431,3 +431,9 @@ img.favmini { height: 22px; width: auto; }
 .wall-champ { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .wall-champ b, .wall-t { overflow-wrap: anywhere; }
 @media (max-width: 640px) { .wall-row { grid-template-columns: 24px minmax(0, 1fr); } .wall-row > .mini:first-child { grid-column: 1 / -1; } .wall-row .wall-t, .wall-row > .mini:last-child { grid-column: 2; } }
+
+/* profile: big picture with the prestige star in its corner (Panoz 2026-12-30) */
+.me-pic { position: relative; flex: none; width: 84px; height: 84px; margin-right: 6px; }
+.me-pic > .av { width: 84px; height: 84px; border-radius: 12px; font-size: 34px; }
+.me-pic > :last-child { position: absolute; right: -12px; bottom: -12px; }
+#game-seg[hidden] { display: none !important; }

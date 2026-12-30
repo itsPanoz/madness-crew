@@ -279,6 +279,11 @@ function emblem(lv, px) {
 }
 const lvText = lv => lv.master ? `Master ${lv.masterLevel}` : (lv.prestige ? `P${lv.prestige} · ` : "") + `Lv ${lv.level}`;
 const nameStyle = p => p.lv.prestige >= 1 ? ` style="color:${p.lv.rank.colour}"` : "";
+// a driver's big picture (or first letter) with their prestige star as a badge in its corner (Panoz 2026-12-30)
+function mePic(p, lv) {
+  const pic = p.avatar_url ? `<img class="pic" src="${esc(p.avatar_url)}" alt="" loading="lazy" onerror="this.remove()">` : "";
+  return `<span class="me-pic"><span class="av" style="background:${colour(p.name)}">${esc((p.name[0] || "?").toUpperCase())}${pic}</span>${emblem(lv, 38)}</span>`;
+}
 function who(p, opts) {
   const o = opts || {};
   if (p.hidden) return `<span class="who former" title="No longer in the League">${esc(p.name)}</span>`;
@@ -337,7 +342,7 @@ function renderMe() {
     `<span class="bar"><i style="width:${Math.round((100 * c.got) / c.goal)}%"></i></span></div>`).join("");
   const wk = CORE.weekStart(L.nowWeek);
   s.innerHTML = `<div class="card me-card">
-    <div class="me-head">${emblem(lv, 72)}<div>
+    <div class="me-head">${mePic(me, lv)}<div>
       <h3 class="h3"${nameStyle(me)}>${esc(me.name)}${crewTag(me)}</h3>
       <div class="meta">${esc(lv.master ? `${lv.rank.name} · Master level ${lv.masterLevel}` : `${lv.title} · ${lv.prestige ? `Prestige ${lv.prestige} ${lv.rank.name} · ` : ""}Level ${lv.level}`)} · rating ${me.ratingValue}</div>
       <div class="lvbar" title="${lv.into} / ${lv.need} XP"><i style="width:${pct}%"></i></div>
@@ -1218,7 +1223,7 @@ function renderProfile() {
   const canEdit = isOrg || (me && me.id === p.id);
   s.innerHTML = `<div class="sec-head"><h2>Driver</h2><button type="button" class="btn ghost small" data-act="close-p">Close</button></div>
   <div class="card">
-    <div class="me-head">${emblem(lv, 72)}<div><h3 class="h3"${nameStyle(p)}>${esc(p.name)}${crewTag(p)}</h3>
+    <div class="me-head">${mePic(p, lv)}<div><h3 class="h3"${nameStyle(p)}>${esc(p.name)}${crewTag(p)}</h3>
       <div class="meta">${esc(lv.master ? `${lv.rank.name} · Master level ${lv.masterLevel}` : `${lv.title} · ${lv.prestige ? `Prestige ${lv.prestige} ${lv.rank.name} · ` : ""}Level ${lv.level}`)}${rank ? ` · ladder ${ord(rank)}` : ""} ${src}</div></div>
       ${canEdit || isOrg ? `<div class="me-actions">${canEdit ? `<button type="button" class="btn ghost small" data-act="edit-player" data-id="${p.id}">Edit</button>` : ""}` +
         `${isOrg ? `<button type="button" class="btn ghost small" data-act="org-merge" data-id="${p.id}">Merge</button><button type="button" class="btn ghost small danger" data-act="org-remove" data-id="${p.id}">Remove</button>` : ""}</div>` : ""}</div>
