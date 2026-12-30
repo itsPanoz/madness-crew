@@ -209,9 +209,9 @@ function renderH2H() {
     .sort((a, b) => b.at - a.at).slice(0, 8);
   const pl = (r, p) => { const x = r.results.find(y => y.player_id === p.id); return x.dnf ? "DNF" : ordinal(x.place); };
   const tot = h.w + h.l;
-  el.innerHTML = `<div class="hth"><div><select id="h2h-a" aria-label="First driver">${opts(A.id)}</select><div class="h2h-n">${h.w}</div><div class="mini">wins</div></div>` +
-    `<div class="mini h2h-vs">vs<br>${h.races} ${h.races === 1 ? "race" : "races"}</div>` +
-    `<div><select id="h2h-b" aria-label="Second driver">${opts(B.id)}</select><div class="h2h-n r">${h.l}</div><div class="mini">wins</div></div></div>` +
+  el.innerHTML = `<div class="hth"><div class="h2h-side"><div class="h2h-pic" style="--c:${A.lv.rank.colour}">${mePic(A, A.lv)}</div><select id="h2h-a" aria-label="First driver">${opts(A.id)}</select><div class="h2h-n">${h.w}</div><div class="mini">wins</div></div>` +
+    `<div class="mini h2h-vs"><b class="h2h-vsword">VS</b>${h.races} ${h.races === 1 ? "race" : "races"}</div>` +
+    `<div class="h2h-side"><div class="h2h-pic" style="--c:${B.lv.rank.colour}">${mePic(B, B.lv)}</div><select id="h2h-b" aria-label="Second driver">${opts(B.id)}</select><div class="h2h-n r">${h.l}</div><div class="mini">wins</div></div></div>` +
     (tot ? `<div class="h2h-bar" role="img" aria-label="${esc(A.name)} ${h.w}, ${esc(B.name)} ${h.l}"><i style="width:${100 * h.w / tot}%"></i><b style="width:${100 * h.l / tot}%"></b></div>` : "") +
     (both.length ? `<div class="feed">${both.map(r => `<div class="feed-row"><span class="mini when">${fmtDay(r.at)}</span><div class="what">${esc([r.city, r.mode, r.race_name].filter(Boolean).join(" · ") || "Race")}</div>` +
       `<span class="h2h-res">${esc(A.name)} <b>${pl(r, A)}</b> · ${esc(B.name)} <b>${pl(r, B)}</b></span></div>`).join("")}</div>`

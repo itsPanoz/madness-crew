@@ -564,3 +564,14 @@ img.favmini { height: 22px; width: auto; }
 @media (max-width: 480px) { .recC { grid-template-columns: 1fr; } .rc-row .who > .emb { width: 30px; height: 30px; } .rc-row.first > b { font-size: 22px; } }
 @media (max-width: 480px) { .rc-row .who > .av { display: none; } }
 @media (max-width: 480px) { .rc-row { gap: 6px; } .rc-row .who .emb { margin-right: 0; } .rc-card { padding: 12px 10px; } }
+
+/* head to head: fight-card pictures and a glowing VS (Panoz 2026-12-30) */
+.h2h-side { display: grid; justify-items: center; gap: 6px; }
+.h2h-pic { padding: 8px; border-radius: 18px; background: radial-gradient(circle, color-mix(in srgb, var(--c) 35%, transparent), transparent 70%); margin-bottom: 6px; }
+.h2h-pic .me-pic { width: 110px; height: 110px; margin: 0; }
+.h2h-pic .me-pic > .av { width: 110px; height: 110px; font-size: 44px; border-radius: 16px; }
+.h2h-pic .me-pic > svg.emb { position: absolute; right: -14px; bottom: -14px; width: 48px; height: 48px; }
+.h2h-vsword { display: block; font: 900 44px var(--display); font-style: italic; color: var(--yellow); text-shadow: 0 0 12px #ffd84a88; line-height: 1; margin-bottom: 4px; }
+.h2h-vs { align-self: center; }
+@media (max-width: 560px) { .h2h-pic .me-pic, .h2h-pic .me-pic > .av { width: 72px; height: 72px; font-size: 30px; } .h2h-pic .me-pic > svg.emb { width: 34px; height: 34px; right: -10px; bottom: -10px; } .h2h-vsword { font-size: 30px; } }
+.h2h-side { min-width: 0; } .h2h-side select { max-width: 100%; min-width: 0; } @media (max-width: 560px) { .h2h-side select { width: 100%; font-size: 14px; } .hth { gap: 6px; } }
