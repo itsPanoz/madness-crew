@@ -392,3 +392,8 @@ td.wl { white-space: nowrap; }
 .game-logos button[aria-pressed="true"] { opacity: 1; outline: 3px solid #f5d90a; outline-offset: 1px; }
 .game-logos img { height: 44px; width: auto; display: block; border-radius: 4px; }
 @media (max-width: 640px) { .game-logos img { height: 32px; } }
+
+/* Seasons hidden for now: Latest results takes the whole row (Panoz 2026-12-29) */
+.twocol:has(> #seasons[hidden]) { grid-template-columns: minmax(0, 1fr); }
+#seasons[hidden] + #races { grid-column: 1 / -1; }
+#race-feed .feed-row.race .res { display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; }

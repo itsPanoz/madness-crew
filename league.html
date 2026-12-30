@@ -43,7 +43,7 @@
       <ol class="how-steps">
         <li><b>Sign in with Discord</b> (top right), then pick your driver name, or claim the one you already have from past races.</li>
         <li><b>Race online with Madness HUD on.</b> When an online race ends, the HUD sends the result to the League by itself.</li>
-        <li><b>No HUD, or a race didn't send?</b> Tap <b>Report a race</b> in Latest races, put the drivers in finishing order and pick their cars.</li>
+        <li><b>No HUD, or a race didn't send?</b> Tap <b>Report a race</b> in Latest results, put the drivers in finishing order and pick their cars.</li>
         <li><b>An organiser verifies each race</b>, then it counts for rating, points and XP.</li>
       </ol>
       <div class="how-grid">
@@ -97,14 +97,14 @@
   </section>
 
   <div class="twocol">
-    <section id="seasons">
+    <section id="seasons" hidden><!-- Seasons hidden for now (Panoz 2026-12-29): remove "hidden" to bring it back -->
       <div class="sec-head"><h2>Seasons</h2><p class="sub" id="season-sub"></p></div>
       <div class="tabs" role="tablist" id="season-tabs"></div>
       <div class="tw"><table id="season-table"></table></div>
     </section>
     <section id="races">
       <div class="sec-head">
-        <h2>Latest races</h2>
+        <h2>Latest results</h2>
         <button type="button" class="btn ghost small" id="mine-only" data-act="mine-only" aria-pressed="false" hidden>My races</button>
         <button type="button" class="btn" id="report-casual" hidden>Report a race</button>
       </div>

@@ -19,8 +19,9 @@ const linkify = t => esc(t).replace(/\bhttps?:\/\/[^\s<>"']+/g, u => {
   return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${end ? end[0] : ""}`;
 });
 const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
-const fmtDay = t => new Date(t).toLocaleDateString([], { day: "numeric", month: "short" });
-const fmtWhen = t => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const fmtDay = t => new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+const fmtClock = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const fmtWhen = t => new Date(t).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const COLS = ["#d6453f", "#2e86de", "#27ae60", "#9b59b6", "#e67e22", "#16a085", "#c0392b", "#34495e"];
 function colour(name) { let h = 0; for (const c of String(name).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLS[h % COLS.length]; }
 
@@ -120,18 +121,18 @@ const splitShort = (k = curGame) => gameCfg(k).splitShort || (splitMode(k) === "
 let curGame = "mm1";
 try { const k = localStorage.getItem("madness-league-game"); if (GAMES[k]) curGame = k; } catch (e) { /* fine */ }
 let LG = {}, GL = null;   // the League worked out per game; GL = the picked game's
-let openRace = null;                  // the race opened under its row in Latest races
+let openRace = null;                  // the race opened under its row in Latest results
 let openT = null;  // open tournament id
 let openP = null;  // open profile id
 let seasonPick = null;
 let showOldT = false; // every finished tournament in the list, not just the latest
 let claims = [];      // organisers: who asked to be which driver
 // Robby 2026-12-12: This week / This month / All-time on the ladder (weeks start Monday 00:00 US Eastern),
-// "My races" in Latest races
+// "My races" in Latest results
 let boardPeriod = "all";
 try { boardPeriod = localStorage.getItem("madness-league-period") || "all"; } catch (e) { /* fine */ }
 let mineOnly = false;
-let feedShown = 15;   // how many races the Latest races list shows (Show more adds 30)
+let feedShown = 15;   // how many races the Latest results list shows (Show more adds 30)
 
 const P = id => L.P.get(id);
 // drivers an organiser removed keep their name in old tournaments and race results (plain text, no
@@ -429,7 +430,7 @@ const wlText = s => { const r = wlOf(s); return r.w + r.l ? `${r.w}–${r.l}` : 
 // the car a driver drives most (races that carry cars: sent by the game, or picked in a report)
 function favouriteCar(p) {
   const n = new Map(), paint = new Map();
-  for (const r of L.races) for (const x of r.results) {
+  for (const r of L.races) if (gameOf(r) === curGame) for (const x of r.results) {   // the picked game's races only
     if (x.player_id !== p.id || !x.car) continue;
     const m = isCustomCar(x.car) ? x.car : String(x.car).replace(/_\d+$/, "");
     n.set(m, (n.get(m) || 0) + 1);
@@ -807,12 +808,12 @@ function renderTour() {
 function raceLine(r, openable) {
   const t = r.tournament_id && D.tournaments.find(x => x.id === r.tournament_id);
   const res = r.results.map(x => `<span class="${me && x.player_id === me.id ? "mine" : ""}">${x.dnf ? "DNF" : x.place + "."} ${x.car ? carImg(x.car, "fcar") : ""}${esc(nameOf(x.player_id))}${x.score != null ? ` <b class="rscore">${x.score}</b>` : ""}</span>`);
-  const shown = res.slice(0, 4).join(" ") + (res.length > 4 ? ` <span class="mini">+${res.length - 4}</span>` : "");
+  const shown = res.join(" ");   // every driver (Panoz 2026-12-29), not the top 4 and "+N"
   const canConfirm = !r.counted && isOrg;
   const canDelete = store.user && (isOrg || (store.user.id === r.entered_by && !r.confirms.length));
   const where = `<span class="gtag g-${gameOf(r)}">${esc((GAMES[gameOf(r)] || GAMES.mm1).short)}</span>` + [t ? t.name : "Casual", r.city, r.mode, r.race_name].filter(Boolean).map(esc).join(" · ");
   const open = openable && openRace === r.id;
-  return `<div class="feed-row race${r.counted ? "" : " pending"}${open ? " open" : ""}"><span class="mini when">${fmtWhen(r.at)}</span>` +
+  return `<div class="feed-row race${r.counted ? "" : " pending"}${open ? " open" : ""}"><span class="mini when">${fmtDay(r.at)}<br>${fmtClock(r.at)}</span>` +
     `<div class="what"${openable ? ` data-act="race-open" data-id="${r.id}" role="button" tabindex="0" aria-expanded="${open}" title="${open ? "Close" : "See the whole race"}"` : ""}>` +
     `<small>${where}${openable ? ` <span class="opener">${open ? "▲" : "▼"}</span>` : ""}</small><div class="res">${shown}</div>${r.note ? `<small class="note">${linkify(r.note)}</small>` : ""}</div>` +
     `<div class="ra">${r.counted ? "" : `<span class="mini warn">not verified yet</span>`}` +
@@ -863,13 +864,13 @@ function renderRaces() {
   $("report-casual").hidden = !(me || isOrg);
   const mb = $("mine-only");
   if (mb) { mb.hidden = !me; mb.setAttribute("aria-pressed", String(!!(me && mineOnly))); }
-  const all = bySent().filter(r => gameOf(r) === curGame).filter(r => !(me && mineOnly) || r.results.some(x => x.player_id === me.id));
+  const all = L.races.slice().sort((a, b) => b.at - a.at || sentAt(b) - sentAt(a)).filter(r => gameOf(r) === curGame).filter(r => !(me && mineOnly) || r.results.some(x => x.player_id === me.id));
   const list = all.slice(0, feedShown);
   // prestige-ups since the oldest race shown, in among the races by time
-  const oldest = list.length ? sentAt(list[list.length - 1]) : 0;
+  const oldest = list.length ? list[list.length - 1].at : 0;
   // (and the 3 newest of the last 30 days, so a prestige-up doesn't drop off the feed at once)
   const ev = prestigeEvents().filter(e => !(me && mineOnly) || e.p.id === me.id).filter((e, i) => e.at >= oldest || (i < 3 && e.at > Date.now() - 30 * 864e5));
-  const rows = list.map(r => ({ t: sentAt(r), html: raceLine(r, true) + (openRace === r.id ? raceDetail(r) : "") }))
+  const rows = list.map(r => ({ t: r.at, html: raceLine(r, true) + (openRace === r.id ? raceDetail(r) : "") }))
     .concat(ev.map(e => ({ t: e.at, html: prestigeLine(e) }))).sort((a, b) => b.t - a.t);
   $("race-feed").innerHTML = (rows.map(x => x.html).join("") ||
     `<div class="feed-row"><span class="none">No races yet.</span></div>`) +
@@ -912,7 +913,7 @@ function showPrestigeUp(n) {
   })();
 }
 
-// a race opened from Latest races: every driver's place, score, time and car, and where it came from
+// a race opened from Latest results: every driver's place, score, time and car, and where it came from
 const fmtTime = ms => { const cs = Math.round(ms / 10), m = Math.floor(cs / 6000), s = Math.floor(cs / 100) % 60; return `${m}:${String(s).padStart(2, "0")}.${String(cs % 100).padStart(2, "0")}`; };
 const CAR_NAMES = { vpmustang99: "Mustang GT", vppanozgt: "Panoz GTR-1", vppanoz: "Panoz Roadster", vpbug: "New Beetle", vpbullet: "Mustang Fastback",
   vpford: "Ford F-350", vpcaddie: "Cadillac Eldorado", vpcop: "Police Mustang", vpbus: "City Bus", vpsemi: "Freightliner", vpmtruck: "Monster Truck", vppanozirt: "IRT Panoz GTR-1",
@@ -1206,7 +1207,7 @@ function renderProfile() {
       <div class="stat"><b>${p.xp.toLocaleString()}</b><span>total XP</span></div>
       <div class="stat"><b>${p.tournaments.filter(x => x.place === 1).length}</b><span>tournaments won</span></div>
       <div class="stat"><b>${p.bestStreak ? p.bestStreak.n : 0}</b><span>longest win streak${p.streak > 1 ? ` (on ${p.streak} now)` : ""}</span></div>
-      ${(f => f ? `<div class="stat fav">${carImg(f.car, "favcar")}<span>favourite car: ${esc(carName(f.car))} (${f.count} ${f.count === 1 ? "race" : "races"})</span></div>` : "")(favouriteCar(p))}
+      ${(f => f ? `<div class="stat fav">${carImg(f.car, "favcar")}<span>favourite ${GAMES[curGame].place === "Track" ? "truck" : "car"}: ${esc(carName(f.car))} (${f.count} ${f.count === 1 ? "race" : "races"})</span></div>` : "")(favouriteCar(p))}
     </div>
     ${titlesHtml(p)}
     ${kindBoxes(p)}
