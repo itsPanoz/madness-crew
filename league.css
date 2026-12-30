@@ -586,3 +586,7 @@ img.favmini { height: 22px; width: auto; }
 .me-pic { display: inline-block; vertical-align: middle; }
 .h2h-pic .me-pic { display: block; }
 .me-pic > .av { position: relative; display: grid; place-items: center; overflow: hidden; }
+
+/* badge hover: the prestige (Panoz 2026-12-30) */
+.emb-tip { position: absolute; z-index: 50; pointer-events: none; padding: 5px 9px; border-radius: 6px; background: #0b0f1c; color: #fff; font: 700 13px var(--display); letter-spacing: .03em; border: 1px solid var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent); white-space: nowrap; }
+svg.emb { cursor: help; }

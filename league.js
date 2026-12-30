@@ -292,7 +292,9 @@ function emblem(lv, px) {
   } else {
     // a star in the prestige colour with the prestige number; more points every few prestiges.
     // 11-20 start the points over and add a ring (11+) and a second, dashed ring (16+)
-    const p = lv.prestige, round = p > 10 ? p - 10 : p;
+    // the star shows the driver's level; hovering shows the prestige (Panoz 2026-12-30). The prestige guide, roll,
+    // feed and pop-up pass showP to show the prestige number instead.
+    const p = lv.prestige, round = p > 10 ? p - 10 : p, num = lv.showP ? p : lv.level;
     const pts = round >= 7 ? 8 : round >= 4 ? 6 : 5;
     let d = "";
     for (let i = 0; i < pts * 2; i++) {
@@ -302,12 +304,12 @@ function emblem(lv, px) {
     const rings = (p > 10 ? `<circle class="e-r1" cx="16" cy="16" r="15" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="${p > 15 ? "6 2" : "none"}"/>` : "") +
       (p > 15 ? `<circle class="e-r2" cx="16" cy="16" r="12.6" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 1.5"/>` : "");
     body = rings + `<g class="e-star"><g${p > 10 ? ` transform="translate(16 16) scale(0.86) translate(-16 -16)"` : ""}><path d="${d}Z" fill="${c}" stroke="#101410" stroke-width="1.4" stroke-linejoin="round"/>` +
-      `<text x="16" y="20.5" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${p >= 10 ? 9.5 : 12}" fill="#101410">${p}</text></g></g>` + (p > 15 ? EMB_SPARKS : "");
+      `<text x="16" y="20.5" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${num >= 10 ? 9.5 : 12}" fill="#101410">${num}</text></g></g>` + (p > 15 ? EMB_SPARKS : "");
   }
-  const label = lv.master ? `${lv.rank.name} ${lv.masterLevel}` : lv.prestige ? `Prestige ${lv.prestige} (${lv.rank.name}), level ${lv.level}` : `Level ${lv.level}`;
+  const label = lv.master ? `${lv.rank.name} ${lv.masterLevel}` : lv.prestige ? (lv.showP ? `Prestige ${lv.prestige} · ${lv.rank.name}` : `Prestige ${lv.prestige} · ${lv.rank.name} · Level ${lv.level}`) : `Level ${lv.level}`;
   // animation tier: the higher the prestige, the more it moves (Panoz 2026-12-30)
   const tier = embTier(lv);
-  return `<svg class="emb ${tier}" style="--c:${c}" width="${s}" height="${s}" viewBox="0 0 32 32" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${embFx(tier, body)}</svg>`;
+  return `<svg class="emb ${tier}" style="--c:${c}" width="${s}" height="${s}" viewBox="0 0 32 32" role="img" aria-label="${esc(label)}">${embFx(tier, body)}</svg>`;
 }
 const lvText = lv => lv.master ? `Master ${lv.masterLevel}` : (lv.prestige ? `P${lv.prestige} · ` : "") + `Lv ${lv.level}`;
 const nameStyle = p => p.lv.prestige >= 1 || p.lv.master ? ` data-pt="${embTier(p.lv)}" data-p="${p.lv.master ? "m" : p.lv.prestige}" style="color:${p.lv.rank.colour};--c:${p.lv.rank.colour}"` : "";
@@ -916,7 +918,7 @@ function prestigeEvents() {
 function prestigeRank(n) {
   const R = CORE.levelRules(CFG), master = n > R.maxPrestige;
   const rank = master ? CORE.MASTER : CORE.PRESTIGES[n];
-  return { master, rank, fake: { prestige: Math.min(n, R.maxPrestige), level: 1, master, masterLevel: 1, rank } };
+  return { master, rank, fake: { prestige: Math.min(n, R.maxPrestige), level: 1, master, masterLevel: 1, rank, showP: true } };
 }
 function prestigeLine(e) {
   const { master, rank, fake } = prestigeRank(e.n);
@@ -1441,7 +1443,7 @@ function renderRecords() {
     const when = p => (p.unlocksSent && p.unlocksSent[n]) || p.unlocks[n];   // when they really hit it (see league-core)
     const first = ps.filter(p => p.unlocks[n]).sort((a, b) => when(a) - when(b))[0];
     const rank = n > R.maxPrestige ? CORE.MASTER : CORE.PRESTIGES[n];
-    const fake = { prestige: Math.min(n, R.maxPrestige), level: 1, master: n > R.maxPrestige, masterLevel: 1, rank };
+    const fake = { prestige: Math.min(n, R.maxPrestige), level: 1, master: n > R.maxPrestige, masterLevel: 1, rank, showP: true };
     roll.push(`<div class="proll${first ? "" : " empty"}">${emblem(fake, 30)}<span style="color:${rank.colour}">${esc(n > R.maxPrestige ? rank.name : `P${n} ${rank.name}`)}</span>` +
       `${first ? `<span>${who(first, { size: 24, noEmblem: true })}<small>${fmtDay(when(first))}</small></span>` : `<small class="none">Nobody yet</small>`}</div>`);
   }
@@ -1459,7 +1461,7 @@ function renderRecords() {
 
 function renderRanks() {
   const x = CFG.xp, R = CORE.levelRules(CFG);
-  const fake = (prestige, level, master) => ({ prestige, level, master, masterLevel: 1, rank: master ? CORE.MASTER : CORE.PRESTIGES[prestige] });
+  const fake = (prestige, level, master) => ({ prestige, level, master, masterLevel: 1, rank: master ? CORE.MASTER : CORE.PRESTIGES[prestige], showP: true });
   const lvl = [1, 11, 21, 31, 41, 51].filter(l => l <= R.max).map(l => `<div class="embrow">${emblem(fake(0, l), 40)}<span>Levels ${l}–${l === 51 ? R.max : Math.min(l + 9, R.max)}</span></div>`).join("");
   const pres = CORE.PRESTIGES.slice(1).map((p, i) => `<div class="embrow">${emblem(fake(i + 1, 1), 40)}<span style="color:${p.colour}">P${i + 1} ${esc(p.name)}</span></div>`).join("") +
     `<div class="embrow">${emblem(fake(R.maxPrestige, R.max, true), 40)}<span style="color:${CORE.MASTER.colour}">${CORE.MASTER.name}</span></div>`;
@@ -2389,3 +2391,23 @@ $("report-casual").addEventListener("click", () => reportDialog({}));
 
 // once the site's fonts have loaded, redraw an open bracket so its boxes are measured in the real font
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { if (openT) renderAll(); } catch (e) { /* not drawn yet */ } });
+
+// a badge's prestige, shown when you hover it (or tap it on a phone) (Panoz 2026-12-30)
+(() => {
+  const tip = document.createElement("div");
+  tip.className = "emb-tip"; tip.hidden = true; document.body.appendChild(tip);
+  let timer = null;
+  const show = svg => {
+    const text = svg.getAttribute("aria-label"); if (!text) return;
+    tip.textContent = text; tip.hidden = false;
+    tip.style.setProperty("--c", svg.style.getPropertyValue("--c") || "var(--yellow)");
+    const r = svg.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + "px";
+    tip.style.top = (r.top + scrollY - tip.offsetHeight - 8) + "px";
+  };
+  const hide = () => { tip.hidden = true; };
+  document.addEventListener("mouseover", e => { const s = e.target.closest && e.target.closest("svg.emb"); if (s) show(s); });
+  document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest("svg.emb")) hide(); });
+  document.addEventListener("touchstart", e => { const s = e.target.closest && e.target.closest("svg.emb"); if (s) { show(s); clearTimeout(timer); timer = setTimeout(hide, 2200); } }, { passive: true });
+  addEventListener("scroll", hide, { passive: true });
+})();
