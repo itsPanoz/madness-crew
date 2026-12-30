@@ -1320,8 +1320,8 @@ function rivalHtml(p) {
 
 // the rivalry page (Robby 2026-12-22, option B): every race two drivers had together, W or L, streaks, by game
 let rivalB = null, rivalGame = "all";
-const RIVAL_GAMES = [["all", "All games"], ["mm1", "MM1"], ["mm2", "MM2"], ["mtm", "Monster Truck"]];
-const inRivalGame = (r, g) => g === "all" || (g === "mtm" ? gameOf(r).startsWith("mtm") : gameOf(r) === g);
+const RIVAL_GAMES = [["all", "All games"], ["mm1", "MM1"], ["mm2", "MM2"], ["mtm1", "MTM1"], ["mtm2", "MTM2"]];
+const inRivalGame = (r, g) => g === "all" || gameOf(r) === g;
 function rivalryHtml(a, b) {
   const both = L.races.filter(r => r.counted && r.results.some(x => x.player_id === a.id) && r.results.some(x => x.player_id === b.id));
   const games = RIVAL_GAMES.filter(([g]) => g === "all" || both.some(r => inRivalGame(r, g)));
