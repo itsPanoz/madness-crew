@@ -515,18 +515,14 @@ function cnrPoints(p) {
 }
 function statSheet(p, s) {
   const rs = statOf(p, "race").recent, best = s.bestStreak ? s.bestStreak.n : 0, now = curStreak(s);
-  const tracks = {};
-  for (const r of rs) { if (!r.race.city || r.place == null) continue; const t = tracks[r.race.city] || (tracks[r.race.city] = { n: 0, sum: 0 }); t.n++; t.sum += r.place; }
-  const tl = Object.entries(tracks).filter(([, t]) => t.n >= 2).map(([c, t]) => ({ c, avg: t.sum / t.n })).sort((a, b) => a.avg - b.avg);
-  const bestT = tl[0], worstT = tl.length > 1 ? tl[tl.length - 1] : null;
   const dnf = rs.length ? Math.round((100 * rs.filter(r => r.place == null).length) / rs.length) + "%" : "–"; // racing only
   const field = rs.length ? (Math.round((rs.reduce((a, r) => a + (r.field || 0), 0) / rs.length) * 10) / 10) : "–";
   const box = (v, l) => `<div class="sx"><b>${v}</b><span>${l}</span></div>`;
   if (ladderKind === "all" && hasCnR()) { // Overall: racing numbers from races, C&R / Rumbles numbers from those games
     const c = cnrPoints(p), lbl = splitShort();
-    return `<tr class="sheet"><td colspan="10"><div class="sheet-in">` +
-      box(s.races ? peakOf(s) : "–", "peak rating") + box(now >= 2 ? "🔥 " + now : now, "current win streak") + box(best, "best win streak") + box(wlText(s), "won–lost") +
-      box(avgFinish(p), "avg finish (racing)") + box(bestT ? esc(bestT.c) : "–", "best track (racing)" + (bestT ? ` · avg ${bestT.avg.toFixed(1)}` : "")) +
+    return `<tr class="sheet"><td colspan="10"><div class="sheet-in c3">` +
+      box(s.races ? peakOf(s) : "–", "peak rating") + box(now >= 2 ? "🔥 " + now : now, "current win streak") + box(best, "best win streak") +
+      box(avgFinish(p), "avg finish (racing)") +
       box(c.avg == null ? "–" : c.avg.toLocaleString(), `avg points (${esc(lbl)})`) + box(c.best ? c.best.score.toLocaleString() : "–", `best score (${esc(lbl)})` + (c.best ? " · " + fmtDay(c.best.at) : "")) +
       `</div></td></tr>`;
   }
@@ -538,10 +534,9 @@ function statSheet(p, s) {
       box(now >= 2 ? "🔥 " + now : now, "current win streak") + box(best, "best win streak") + box(wlText(s), "won–lost") +
       `</div></td></tr>`;
   }
-  return `<tr class="sheet"><td colspan="10"><div class="sheet-in">` +
-    box(s.races ? peakOf(s) : "–", "peak rating") + box(avgFinish(p), "avg finish (racing)") + box(now >= 2 ? "🔥 " + now : now, "current win streak") + box(best, "best win streak") +
-    box(dnf, "DNF rate") + box(bestT ? esc(bestT.c) : "–", "best track" + (bestT ? ` · avg ${bestT.avg.toFixed(1)}` : "")) +
-    box(worstT ? esc(worstT.c) : "–", "toughest track" + (worstT ? ` · avg ${worstT.avg.toFixed(1)}` : "")) + box(field, "avg drivers per race") +
+  return `<tr class="sheet"><td colspan="10"><div class="sheet-in c3">` +
+    box(s.races ? peakOf(s) : "–", "peak rating") + box(avgFinish(p), "avg finish (racing)") + box(now >= 2 ? "🔥 " + now : now, "current win streak") +
+    box(best, "best win streak") + box(dnf, "DNF rate") + box(field, "avg drivers per race") +
     `</div></td></tr>`;
 }
 function renderLadder() {
