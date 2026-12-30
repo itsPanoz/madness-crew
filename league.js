@@ -13,6 +13,11 @@ const TABLES = ["players", "organisers", "seasons", "tournaments", "entries", "r
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// a note's text with its web links made clickable (opens in a new tab); everything else stays plain text
+const linkify = t => esc(t).replace(/\bhttps?:\/\/[^\s<>"']+/g, u => {
+  const end = u.match(/[).,!?;:]+$/); const url = end ? u.slice(0, -end[0].length) : u;
+  return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${end ? end[0] : ""}`;
+});
 const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 const fmtDay = t => new Date(t).toLocaleDateString([], { day: "numeric", month: "short" });
 const fmtWhen = t => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -806,7 +811,7 @@ function raceLine(r, openable) {
   const open = openable && openRace === r.id;
   return `<div class="feed-row race${r.counted ? "" : " pending"}${open ? " open" : ""}"><span class="mini when">${fmtWhen(r.at)}</span>` +
     `<div class="what"${openable ? ` data-act="race-open" data-id="${r.id}" role="button" tabindex="0" aria-expanded="${open}" title="${open ? "Close" : "See the whole race"}"` : ""}>` +
-    `<small>${where}${openable ? ` <span class="opener">${open ? "▲" : "▼"}</span>` : ""}</small><div class="res">${shown}</div>${r.note ? `<small>${esc(r.note)}</small>` : ""}</div>` +
+    `<small>${where}${openable ? ` <span class="opener">${open ? "▲" : "▼"}</span>` : ""}</small><div class="res">${shown}</div>${r.note ? `<small class="note">${linkify(r.note)}</small>` : ""}</div>` +
     `<div class="ra">${r.counted ? "" : `<span class="mini warn">not verified yet</span>`}` +
     (canConfirm ? `<button type="button" class="btn small" data-act="confirm" data-id="${r.id}">Verify</button>` : "") +
     (isOrg ? `<button type="button" class="x" data-act="edit-race" data-id="${r.id}" title="Edit this race">✎</button>` : "") +
