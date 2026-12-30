@@ -549,8 +549,8 @@ function renderLadder() {
     : ladderSort === "level" ? `Everyone by total XP, prestige included (one level for every game${hasCnR() ? `, racing and ${splitLabel()}` : ""}).` : `Most wins in ${which}.`);
   for (const b of document.querySelectorAll("[data-sort]")) b.setAttribute("aria-pressed", String(b.dataset.sort === ladderSort));
   for (const b of document.querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", String(b.dataset.kind === ladderKind));
-  // the ladder (Panoz 2026-12-30, option E1): rating with its move over the last 5, wins, average finish (racing only),
-  // win %, podium %, a 🔥 win streak, won–lost and the last 5; a click on a row opens that driver's stat sheet
+  // the ladder (Panoz 2026-12-30, option E1): rating with its move over the last 5, wins, games,
+  // win %, podium %, a 🔥 win streak, won–lost and the last 5 (average finish lives in the stat sheet only); a click on a row opens that driver's stat sheet
   const MEDAL = { 1: "#ecd628", 2: "#c9d1d6", 3: "#c47a3a" };
   const pct = (a, b) => b ? Math.round((100 * a) / b) + "%" : "–";
   const formOf = s => s.recent.slice(0, 5).map(r => r.place == null ? `<i class="lf dnf" title="did not finish">DNF</i>` :
@@ -562,11 +562,11 @@ function renderLadder() {
   const row = (p, i) => {
     const s = S(p), open = ladderOpen === p.id;
     return `<tr class="lrow${isCrew(p) ? " crew" : ""}${me && p.id === me.id ? " mine" : ""}${open ? " open" : ""}" data-lrow="${p.id}" title="Click for ${esc(p.name)}'s stat sheet"><td class="rank">${i == null ? "–" : i + 1}</td><td>${who(p)}</td>` +
-      `<td class="num pts">${s.races ? s.ratingValue : "–"}${s.races ? trendOf(s) : ""}</td><td class="num">${s.wins}</td><td class="num">${avgFinish(p)}</td>` +
+      `<td class="num pts">${s.races ? s.ratingValue : "–"}${s.races ? trendOf(s) : ""}</td><td class="num">${s.wins}</td><td class="num">${s.races}</td>` +
       `<td class="num">${pct(s.wins, s.races)}</td><td class="num">${pct(s.podiums, s.races)}</td><td class="num">${fireOf(s)}</td><td class="num wl">${wlText(s)}</td>` +
       `<td><span class="form">${formOf(s)}</span></td></tr>` + (open ? statSheet(p, s) : "");
   };
-  let h = `<thead><tr><th>#</th><th>Driver</th><th class="num">Rating</th><th class="num">Wins</th><th class="num" title="Average finishing place, racing only">Avg finish</th>` +
+  let h = `<thead><tr><th>#</th><th>Driver</th><th class="num">Rating</th><th class="num">Wins</th><th class="num">${word === "games" ? "Games" : "Races"}</th>` +
     `<th class="num">Win %</th><th class="num">Podium</th><th class="num" title="Wins in a row right now">Streak</th>` +
     `<th class="num" title="Won–lost against other drivers: one win for each driver you finish ahead of, one loss for each who finishes ahead of you">W–L</th><th>Last 5</th></tr></thead><tbody>`;
   h += ranked.map((p, i) => row(p, i)).join("");
