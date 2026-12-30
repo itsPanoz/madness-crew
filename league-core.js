@@ -421,7 +421,8 @@
     const places = (st.places || []).filter(([id]) => seeds.includes(id)).map(([id, place]) => ({ id, place }));
     // a Challonge free-for-all was one race: it counts as a race, not a tournament (no tournament XP
     // or season points), but still shows who won it
-    const raceOnly = !(st.matches || []).length;
+    // the organiser can say otherwise either way (settings.counts: "tournament" or "races"; Panoz 2026-12-29)
+    const raceOnly = st.counts === "races" ? true : st.counts === "tournament" ? false : !(st.matches || []).length;
     return { kind: "imported", rounds, all, races, done: places.length > 0, places, raceOnly };
   }
 
@@ -457,7 +458,9 @@
     view.seeds = seeds;
     view.started = !(t.status === "signup" || t.status === "checkin");
     // only a tournament the organiser has marked finished hands out XP and season points
-    view.awarded = t.status === "done" && view.places.length > 0 && !view.raceOnly;
+    // ... and one the organiser marked "Counts as: casual races" never does
+    view.casual = (t.settings || {}).counts === "races";
+    view.awarded = t.status === "done" && view.places.length > 0 && !view.raceOnly && !view.casual;
     return view;
   }
 
@@ -570,8 +573,9 @@
         if (earns) gain(R(m.winner), matchAt.get(t.id + "|" + m.key) || 0, cfg.xp.matchWin, "matches");
         if (R(m.loser)) { vs(m.winner, m.loser).mw++; vs(m.loser, m.winner).ml++; }
       };
-      if (view.all) for (const m of Object.values(view.all)) if (m.loser) won(m);
-      if (view.kind === "table") for (const m of view.rounds.flat()) won(m);
+      // (a tournament marked "Counts as: casual races" gives no match XP: its races count like any casual race)
+      if (view.all && !view.casual) for (const m of Object.values(view.all)) if (m.loser) won(m);
+      if (view.kind === "table" && !view.casual) for (const m of view.rounds.flat()) won(m);
       if (view.awarded) {
         for (const { id, place } of view.places) {
           const p = R(id);

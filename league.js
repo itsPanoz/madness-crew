@@ -1481,7 +1481,8 @@ function renderOrganiser() {
     body = `<div class="row"><button type="button" class="btn" data-act="new-tournament">New tournament</button><button type="button" class="btn ghost" data-act="new-season">New season</button></div>
       <div class="olist">${D.tournaments.slice().sort(tourSort).map(t => `<div class="trow"><span><b>${esc(t.name)}</b> <span class="mini">· ${esc(STATUS[t.status])} · ${esc(t.format === "imported" ? "Challonge" : CORE.FORMATS[t.format])}${t.starts_at ? " · " + fmtDay(t.starts_at) : ""}</span></span>
         <span class="acts"><button type="button" class="btn ghost small" data-act="open-t" data-id="${t.id}">Open</button><button type="button" class="btn ghost small" data-act="org-edit-t" data-t="${t.id}">✎ Edit</button>
-        <button type="button" class="btn ghost small danger" data-act="del-t" data-t="${t.id}">Delete</button></span></div>`).join("") || `<p class="none">No tournaments yet.</p>`}</div>`;
+        <button type="button" class="btn ghost small danger" data-act="del-t" data-t="${t.id}">Delete</button>
+        <label class="counts-as">Counts as <select class="t-counts" data-t="${t.id}">${[["", t.format === "imported" ? `Auto (${(t.settings.matches || []).length ? "tournament" : "races"})` : "Tournament"], ["tournament", "Tournament"], ["races", "Casual races"]].filter(([k], i) => !(t.format !== "imported" && k === "tournament")).map(([k, n]) => `<option value="${k}"${(t.settings.counts || "") === k ? " selected" : ""}>${n}</option>`).join("")}</select></label></span></div>`).join("") || `<p class="none">No tournaments yet.</p>`}</div>`;
   } else if (orgTab === "racelist") {
     if (!rlPick.city) rlPick.city = CFG.cities[0];
     const groups = raceGroups(rlPick.city, rlPick.mode);
@@ -2210,6 +2211,15 @@ document.addEventListener("change", e => {
   if (e.target.id === "h2h-b") { h2hB = e.target.value; renderH2H(); return; }
   if (e.target.id === "org-rfilter") { raceFilter = e.target.value; racesShown = 30; renderOrganiser(); return; }
   if (e.target.id === "org-rgame") { raceGame = e.target.value; racesShown = 30; renderOrganiser(); return; }
+  // Organiser > Tournaments: count a tournament as one, or as casual races (champion, podium, tournament XP, season points)
+  if (e.target.classList && e.target.classList.contains("t-counts")) {
+    const t = D.tournaments.find(x => x.id === e.target.dataset.t);
+    if (!t) return;
+    const settings = { ...t.settings };
+    if (e.target.value) settings.counts = e.target.value; else delete settings.counts;
+    act(() => store.update("tournaments", { id: t.id }, { settings }));
+    return;
+  }
   if (e.target.id === "rl-city" || e.target.id === "rl-mode") { rlPick.city = $("rl-city").value; rlPick.mode = $("rl-mode").value; renderOrganiser(); return; }
   if (e.target.id === "demo-as" || e.target.id === "demo-org") {
     const who = $("demo-as").value;
