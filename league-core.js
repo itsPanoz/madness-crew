@@ -3,7 +3,7 @@
 // result fixes every rating, level and bracket after it. Nothing derived is stored.
 //
 //   ratings      OpenSkill (Plackett-Luce), made for races with many drivers at once
-//   XP / levels  per race, per tournament, weekly challenges; 50 levels, 10 prestiges, then Master
+//   XP / levels  per race, per tournament, weekly challenges; 60 levels, 20 prestiges, then Master
 //   formats      points series, heats to a final, single / double elimination, round robin, Swiss
 "use strict";
 
@@ -42,7 +42,8 @@
   // ---------------------------------------------------------------- levels and prestige
 
   const LEVEL_TITLES = [[1, "Learner's Permit"], [5, "Rookie"], [10, "Street Racer"], [15, "Wheelman"], [20, "Road Warrior"],
-    [25, "Speed Demon"], [30, "Cab Crusher"], [35, "Bridge Jumper"], [40, "Midtown Menace"], [45, "Madness Legend"], [50, "Madness Elite"]];
+    [25, "Speed Demon"], [30, "Cab Crusher"], [35, "Bridge Jumper"], [40, "Midtown Menace"], [45, "Madness Legend"], [50, "Madness Elite"],
+    [55, "Midtown Royalty"], [60, "Madness Icon"]];
   const PRESTIGES = [
     { name: "No prestige", colour: "#8c9a90" }, { name: "Bronze", colour: "#c47a3a" }, { name: "Silver", colour: "#c9d1d6" },
     { name: "Gold", colour: "#ecd628" }, { name: "Emerald", colour: "#2ecc71" }, { name: "Sapphire", colour: "#3d8bfd" },
@@ -58,7 +59,17 @@
 
   function levelRules(cfg) {
     const max = cfg.maxLevel || 50;
-    const cost = l => (cfg.levelBase || 200) + (cfg.levelStep || 12) * l; // XP from level l to l+1
+    const raw = l => (cfg.levelBase || 200) + (cfg.levelStep || 12) * l; // the curve's shape: XP from level l to l+1
+    let cost = raw;
+    // prestigeXp fixes what a whole prestige costs; the levels share it out along the curve (Panoz 2026-12-30:
+    // 60 levels for the same 24,516 XP, so nobody's prestige or prestige dates change)
+    if (cfg.prestigeXp) {
+      const shares = []; for (let l = 1; l < max; l++) shares.push(raw(l));
+      const total = shares.reduce((a, b) => a + b, 0);
+      const costs = shares.map(x => Math.round((x * cfg.prestigeXp) / total));
+      costs[costs.length - 1] += cfg.prestigeXp - costs.reduce((a, b) => a + b, 0);
+      cost = l => costs[l - 1];
+    }
     let perPrestige = 0;
     for (let l = 1; l < max; l++) perPrestige += cost(l);
     return { max, cost, perPrestige, maxPrestige: cfg.maxPrestige || 10, masterStep: cfg.masterStep || 5000 };

@@ -70,10 +70,11 @@ window.LEAGUE = {
     tournamentEntry: 150,              // finishing a tournament anywhere else
   },
 
-  // levels: 55 levels; going from level L to L+1 costs levelBase + levelStep x L XP
-  // (24,516 XP a prestige, roughly 80 races: the same as the old 50 levels, Robby 2026-12-22 option G).
+  // levels: 60 levels sharing a fixed prestigeXp along the curve levelBase + levelStep x L (Panoz 2026-12-30, option B:
+  // quick early levels, 50-60 are a grind). 24,516 XP a prestige, roughly 80 races, the same as before, so nobody's
+  // prestige moved when the 55 levels became 60.
   // 20 prestiges, automatic, then Madness Master levels every masterStep.
-  maxLevel: 55, levelBase: 124, levelStep: 12, maxPrestige: 20, masterStep: 5000,
+  maxLevel: 60, prestigeXp: 24516, levelBase: 40, levelStep: 16, maxPrestige: 20, masterStep: 5000,
 
   // season points from tournament places (1st, 2nd, ...); everyone else who finished gets seasonEntry
   seasonPoints: [100, 80, 65, 55, 45, 40, 35, 30],

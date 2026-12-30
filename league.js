@@ -255,7 +255,7 @@ const EMB_SPARKS = `<g class="e-sparks" fill="#fff">` + [[4, 5, 1], [28, 9, 0.8]
   `<path class="e-sp e-sp${i}" d="M${x} ${y - 3 * k} L${x + k} ${y - k} L${x + 3 * k} ${y} L${x + k} ${y + k} L${x} ${y + 3 * k} L${x - k} ${y + k} L${x - 3 * k} ${y} L${x - k} ${y - k} Z"/>`).join("") + `</g>`;
 // the moving parts around a prestige badge: colour pulses (P4+), a light sweep, rising sparks (P7+), circling sparks (P16+)
 let embN = 0;
-const LV_TIERS = ["#8f9c93", "#46dc5a", "#3d8bfd", "#ecd628", "#ff4d4d", "#ff8a1a"];
+const LV_TIERS = ["#8f9c93", "#46dc5a", "#3d8bfd", "#ecd628", "#ff8a1a", "#ff4d4d"]; // grey, green, blue, yellow, orange, red: heats up to the top
 function embFx(tier, body) {
   if (tier === "t0") return body;
   const lvl = { t1: 1, t2: 2, t3: 3, t4: 4, t5: 5, t6: 6, tm: 7 }[tier], id = "emc" + (++embN);
@@ -281,7 +281,7 @@ function emblem(lv, px) {
       `<circle cx="16" cy="18" r="2.4" fill="#ff4d5e"/>` + EMB_SPARKS;
   } else if (lv.prestige === 0) {
     // before prestige: a hexagon plate with the level, its rim and five dots in the tier colour (Panoz 2026-12-30)
-    // 1–10 grey, 11–20 green, 21–30 blue, 31–40 yellow, 41–50 red, 51+ orange (Panoz 2026-12-30)
+    // 1–10 grey, 11–20 green, 21–30 blue, 31–40 yellow, 41–50 orange, 51–60 red (Panoz 2026-12-30)
     const t = Math.min(5, Math.floor((lv.level - 1) / 10));
     const tier = LV_TIERS[t], gid = "lvg" + (++embN);
     const hex = [0, 1, 2, 3, 4, 5].map(i => { const a = (Math.PI / 3) * i - Math.PI / 2; return (16 + 14 * Math.cos(a)).toFixed(1) + " " + (16 + 14 * Math.sin(a)).toFixed(1); }).join(" L");
