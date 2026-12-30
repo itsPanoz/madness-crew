@@ -857,7 +857,7 @@ function prestigeRank(n) {
 }
 function prestigeLine(e) {
   const { master, rank, fake } = prestigeRank(e.n);
-  return `<div class="feed-row prest"><span class="mini when">${fmtWhen(e.at)}</span><div class="what">${emblem(fake, 26)}` +
+  return `<div class="feed-row prest"><span class="mini when">${fmtDay(e.at)}<br>${fmtClock(e.at)}</span><div class="what">${emblem(fake, 26)}` +
     `<span>${who(e.p, { size: 18, noEmblem: true })} ${master ? `became a <b style="color:${rank.colour}">${esc(rank.name)}</b>` : `reached <b style="color:${rank.colour}">Prestige ${e.n} · ${esc(rank.name)}</b>`}</span></div></div>`;
 }
 function renderRaces() {
@@ -1485,7 +1485,7 @@ function renderOrganiser() {
   } else {
     const ch = (D.changes || []).slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     body = `<p class="mini">Everything organisers changed, newest first. Entries can't be edited or deleted.</p>
-      <div class="feed">${ch.slice(0, 200).map(c => `<div class="feed-row"><span class="mini when">${fmtWhen(c.created_at)}</span><div class="what"><b>${esc(c.who || "organiser")}</b> ${esc(c.what)}</div></div>`).join("") ||
+      <div class="feed">${ch.slice(0, 200).map(c => `<div class="feed-row"><span class="mini when">${fmtDay(c.created_at)}<br>${fmtClock(c.created_at)}</span><div class="what"><b>${esc(c.who || "organiser")}</b> ${esc(c.what)}</div></div>`).join("") ||
         `<div class="feed-row"><span class="none">Nothing changed yet.</span></div>`}</div>`;
   }
   const waiting = L.races.filter(r => !r.counted && r.results.length >= 2).sort((a, b) => sentAt(a) - sentAt(b));
