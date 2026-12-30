@@ -1254,7 +1254,7 @@ function renderProfile() {
       <div class="meta">${esc(lv.master ? `${lv.rank.name} · Master level ${lv.masterLevel}` : `${lv.title} · ${lv.prestige ? `Prestige ${lv.prestige} ${lv.rank.name} · ` : ""}Level ${lv.level}`)}${rank ? ` · ladder ${ord(rank)}` : ""} ${src}</div></div>
       ${canEdit || isOrg ? `<div class="me-actions">${canEdit ? `<button type="button" class="btn ghost small" data-act="edit-player" data-id="${p.id}">Edit</button>` : ""}` +
         `${isOrg ? `<button type="button" class="btn ghost small" data-act="org-merge" data-id="${p.id}">Merge</button><button type="button" class="btn ghost small danger" data-act="org-remove" data-id="${p.id}">Remove</button>` : ""}</div>` : ""}</div>
-    <div class="gratings">${GKEYS.map(k => { const g = LG[k] && LG[k].P.get(p.id); return `<div class="${k === curGame ? "on" : ""}"><b>${g && g.races ? g.ratingValue : "–"}</b><span>${esc(GAMES[k].short)} ${g && g.races ? `rating · ${g.races} ${g.races === 1 ? "game" : "games"}` : "· no races"}</span></div>`; }).join("")}</div>
+    <div class="gratings">${GKEYS.map(k => { const g = LG[k] && LG[k].P.get(p.id); return `<div class="${k === curGame ? "on" : ""}"><b>${g && g.races ? g.ratingValue : "–"}</b><span>${gameTag(k)}${esc(GAMES[k].short)} ${g && g.races ? `rating · ${g.races} ${g.races === 1 ? "game" : "games"}` : "· no races"}</span></div>`; }).join("")}</div>
     <div class="stats">
       <div class="stat"><b>${p.races ? p.ratingValue : "–"}</b><span>rating, all games (peak ${peak || "–"})</span></div>
       <div class="stat"><b>${p.races}</b><span>games played</span><small>${esc(GAMES[curGame].short)}: ${statOf(p, "race").races} Races${hasCnR() ? ` · ${statOf(p, "cnr").races} ${esc(splitShort())}` : ""}</small></div>
@@ -1268,7 +1268,7 @@ function renderProfile() {
       <div class="stat"><b>${p.tournaments.filter(x => x.place === 1).length}</b><span>tournaments won</span></div>
       <div class="stat"><b>${p.bestStreak ? p.bestStreak.n : 0}</b><span>longest win streak${p.streak > 1 ? ` (on ${p.streak} now)` : ""}</span></div>
       ${(f => f ? `<div class="stat fav">${carImg(f.car, "favcar")}<span>favourite ${GAMES[curGame].place === "Track" ? "truck" : "car"}: ${esc(carName(f.car))} (${f.count} ${f.count === 1 ? "game" : "games"})</span></div>` : "")(favouriteCar(p))}
-      ${(list => list.length ? `<div class="stat favs"><span>in their other games:</span>${list.map(([g, f]) => `<span class="favother" title="${esc(GAMES[g].name)}: ${esc(carName(f.car))} (${f.count} ${f.count === 1 ? "game" : "games"})"><span class="gtag g-${g}">${esc(GAMES[g].short)}</span>${carImg(f.car, "favmini")}<small>${esc(carName(f.car))}</small></span>`).join("")}</div>` : "")(GKEYS.filter(g => g !== curGame).map(g => [g, favouriteCar(p, g)]).filter(([, f]) => f))}
+      ${(list => list.length ? `<div class="stat favs"><span>in their other games:</span>${list.map(([g, f]) => `<span class="favother" title="${esc(GAMES[g].name)}: ${esc(carName(f.car))} (${f.count} ${f.count === 1 ? "game" : "games"})">${gameTag(g)}${carImg(f.car, "favmini")}<small>${esc(carName(f.car))}</small></span>`).join("")}</div>` : "")(GKEYS.filter(g => g !== curGame).map(g => [g, favouriteCar(p, g)]).filter(([, f]) => f))}
     </div>
     ${titlesHtml(p)}
     ${kindBoxes(p)}
