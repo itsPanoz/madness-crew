@@ -524,10 +524,10 @@ function statSheet(p, s) {
   const box = (v, l) => `<div class="sx"><b>${v}</b><span>${l}</span></div>`;
   if (ladderKind === "cnr") {
     const c = cnrPoints(p);
-    return `<tr class="sheet"><td colspan="10"><div class="sheet-in">` +
+    return `<tr class="sheet"><td colspan="10"><div class="sheet-in c3">` +
       box(s.races ? peakOf(s) : "–", "peak rating") + box(c.avg == null ? "–" : c.avg.toLocaleString(), "avg points") +
-      box(c.best ? c.best.score.toLocaleString() : "–", "best score ever" + (c.best ? " · " + fmtDay(c.best.at) : "")) + box(c.mvp, "times team MVP (top scorer)") +
-      box(now >= 2 ? "🔥 " + now : now, "current win streak") + box(best, "best win streak") + box(c.n, "games with scores") + box(wlText(s), "won–lost") +
+      box(c.best ? c.best.score.toLocaleString() : "–", "best score ever" + (c.best ? " · " + fmtDay(c.best.at) : "")) +
+      box(now >= 2 ? "🔥 " + now : now, "current win streak") + box(best, "best win streak") + box(wlText(s), "won–lost") +
       `</div></td></tr>`;
   }
   return `<tr class="sheet"><td colspan="10"><div class="sheet-in">` +

@@ -656,3 +656,4 @@ svg.emb { cursor: help; }
 #ladder-table .sx { background: #ffffff0a; border: 1px solid #ffffff18; border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
 #ladder-table .sx b { font: 800 22px var(--display); color: var(--yellow); } #ladder-table .sx span { font-size: 12px; color: var(--dim); }
 @media (max-width: 640px) { #ladder-table .sheet-in { grid-template-columns: repeat(2, 1fr); } #ladder-table .who .av { width: 32px; height: 32px; } }
+#ladder-table .sheet-in.c3 { grid-template-columns: repeat(3, 1fr); } @media (max-width: 640px) { #ladder-table .sheet-in.c3 { grid-template-columns: repeat(2, 1fr); } }
