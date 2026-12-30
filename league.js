@@ -168,7 +168,13 @@ function pickGame(k) {
 function splitData(D, cnr) {
   const races = D.races.filter(r => isCnR(r.mode) === cnr);
   const ids = new Set(races.map(r => r.id));
-  const tours = D.tournaments.filter(t => isCnR(t.settings && t.settings.mode) === cnr);
+  // a tournament is C&R / Rumbles when most of its races were (its set mode only decides before any race is in) (Panoz 2026-12-30: an MTM2 Rumble tourney was counting as racing)
+  const tourSplit = t => {
+    const rs = D.races.filter(r => r.tournament_id === t.id);
+    if (rs.length) return rs.filter(r => isCnR(r.mode)).length * 2 > rs.length;
+    return isCnR(t.settings && t.settings.mode);
+  };
+  const tours = D.tournaments.filter(t => tourSplit(t) === cnr);
   const tids = new Set(tours.map(t => t.id));
   return { ...D, races, tournaments: tours, entries: D.entries.filter(e => tids.has(e.tournament_id)),
     race_results: D.race_results.filter(x => ids.has(x.race_id)), race_confirms: D.race_confirms.filter(x => ids.has(x.race_id)) };
