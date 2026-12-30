@@ -279,13 +279,14 @@ function emblem(lv, px) {
       `<rect x="4" y="25" width="24" height="4" rx="1" fill="#ff7a1a" stroke="#2b1d00" stroke-width="1.2"/>` +
       `<circle cx="16" cy="18" r="2.4" fill="#ff4d5e"/>` + EMB_SPARKS;
   } else if (lv.prestige === 0) {
-    const n = Math.min(5, 1 + Math.floor((lv.level - 1) / 10));
-    const tier = ["#7d8b81", "#9fb3a5", "#46dc5a", "#3d8bfd", "#ecd628"][n - 1];
-    body = `<path d="M16 2 L28 6 V16 C28 23 22 28 16 30 C10 28 4 23 4 16 V6 Z" fill="#1d2b22" stroke="${tier}" stroke-width="2"/>`;
-    for (let i = 0; i < n; i++) {
-      const y = 22 - i * 3.6;
-      body += `<path d="M9 ${y} L16 ${y - 4} L23 ${y}" fill="none" stroke="${tier}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
-    }
+    // before prestige: a hexagon plate with the level, its rim and five dots in the tier colour (Panoz 2026-12-30)
+    const t = Math.min(4, Math.floor((lv.level - 1) / 10));
+    const tier = ["#8f9c93", "#b9c9be", "#46dc5a", "#3d8bfd", "#ecd628"][t], gid = "lvg" + (++embN);
+    const hex = [0, 1, 2, 3, 4, 5].map(i => { const a = (Math.PI / 3) * i - Math.PI / 2; return (16 + 14 * Math.cos(a)).toFixed(1) + " " + (16 + 14 * Math.sin(a)).toFixed(1); }).join(" L");
+    body = `<defs><radialGradient id="${gid}" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#2c3640"/><stop offset="1" stop-color="#11161b"/></radialGradient></defs>` +
+      `<path d="M${hex} Z" fill="url(#${gid})" stroke="${tier}" stroke-width="2" stroke-linejoin="round"/>` +
+      [0, 1, 2, 3, 4].map(i => `<circle cx="${10 + i * 3}" cy="8.2" r="1.1" fill="${i <= t ? tier : "#ffffff30"}"/>`).join("") +
+      `<text x="16" y="22.4" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${lv.level >= 10 ? 12 : 13}" fill="${tier}">${lv.level}</text>`;
   } else {
     // a star in the prestige colour with the prestige number; more points every few prestiges.
     // 11-20 start the points over and add a ring (11+) and a second, dashed ring (16+)
