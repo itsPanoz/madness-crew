@@ -437,3 +437,45 @@ img.favmini { height: 22px; width: auto; }
 .me-pic > .av { width: 84px; height: 84px; border-radius: 12px; font-size: 34px; }
 .me-pic > :last-child { position: absolute; right: -12px; bottom: -12px; }
 #game-seg[hidden] { display: none !important; }
+
+.emb .e-star, .emb .e-r1, .emb .e-r2, .emb .e-sparks, .emb > path { transform-box: view-box; transform-origin: 16px 16px; }
+.emb .e-sp { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.emb { overflow: visible; }
+@keyframes e-glow  { 0%,100% { filter: drop-shadow(0 0 0 transparent) } 50% { filter: drop-shadow(0 0 4px var(--c)) } }
+@keyframes e-glow2 { 0%,100% { filter: drop-shadow(0 0 2px var(--c)) } 50% { filter: drop-shadow(0 0 8px var(--c)) drop-shadow(0 0 2px #fff) } }
+@keyframes e-wob   { 0%,100% { transform: rotate(-7deg) } 50% { transform: rotate(7deg) } }
+@keyframes e-spin  { to { transform: rotate(360deg) } }
+@keyframes e-rspin { to { transform: rotate(-360deg) } }
+@keyframes e-beat  { 0%,100% { transform: scale(1) } 15% { transform: scale(1.12) } 30% { transform: scale(1) } 45% { transform: scale(1.08) } }
+@keyframes e-tw    { 0%,100% { opacity: 0; transform: scale(.3) } 50% { opacity: 1; transform: scale(1) rotate(45deg) } }
+@keyframes e-hue   { to { filter: hue-rotate(360deg) drop-shadow(0 0 6px var(--c)) } }
+@keyframes e-bob   { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.6px) } }
+@keyframes e-shim  { 0%,100% { opacity: 1 } 50% { opacity: .55 } }
+.emb .e-sp1 { animation-delay: .7s !important } .emb .e-sp2 { animation-delay: 1.4s !important }
+@media (prefers-reduced-motion: reduce) { .emb, .emb * { animation: none !important } }
+.emb .e-sheen, .emb .e-rip, .emb .e-orb, .emb .e-em { transform-box: view-box; transform-origin: 16px 16px; }
+.emb .e-sheen { transform: translateX(-20px) skewX(-20deg); }
+.emb .e-rip, .emb .e-orb, .emb .e-em { opacity: 0; }
+@keyframes e-sweep { 0% { transform: translateX(-4px) skewX(-20deg) } 35%,100% { transform: translateX(52px) skewX(-20deg) } }
+@keyframes e-ripple { 0% { transform: scale(.9); opacity: .8 } 100% { transform: scale(1.75); opacity: 0 } }
+@keyframes e-orbit { from { transform: rotate(0); opacity: 1 } to { transform: rotate(360deg); opacity: 1 } }
+@keyframes e-rise { 0% { transform: translateY(0) scale(1); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-24px) scale(.3); opacity: 0 } }
+.emb .e-rip1 { animation-delay: 1s !important } .emb .e-orb1 { animation-delay: -1.5s !important }
+
+/* prestige badge animations (Panoz 2026-12-30): E + F combo */
+/* Aura + Embers — pulses of colour from P4, rising sparks from P7, Master goes full rainbow */
+.emb.t1 { animation: e-glow 4s ease-in-out infinite } .emb.t1 .e-sheen { animation: e-sweep 6s ease-in-out infinite }
+.emb.t2 { animation: e-glow 3s ease-in-out infinite } .emb.t2 .e-rip0 { animation: e-ripple 3s ease-out infinite } .emb.t2 .e-sheen { animation: e-sweep 5s ease-in-out infinite }
+.emb.t3 { animation: e-glow2 2.4s ease-in-out infinite } .emb.t3 .e-rip0 { animation: e-ripple 2.4s ease-out infinite } .emb.t3 .e-em { animation: e-rise 3s ease-out infinite } .emb.t3 .e-sheen { animation: e-sweep 4s ease-in-out infinite }
+.emb.t4 { animation: e-glow2 2.2s ease-in-out infinite } .emb.t4 .e-rip { animation: e-ripple 2.2s ease-out infinite } .emb.t4 .e-em { animation: e-rise 3s ease-out infinite } .emb.t4 .e-sheen { animation: e-sweep 3.5s ease-in-out infinite }
+.emb.t5 { animation: e-glow2 2s ease-in-out infinite } .emb.t5 .e-rip { animation: e-ripple 2s ease-out infinite } .emb.t5 .e-em { animation: e-rise 2.8s ease-out infinite } .emb.t5 .e-orb0 { animation: e-orbit 3s linear infinite } .emb.t5 .e-sheen { animation: e-sweep 3s ease-in-out infinite }
+.emb.t6 { animation: e-glow2 1.6s ease-in-out infinite } .emb.t6 .e-rip { animation: e-ripple 1.6s ease-out infinite } .emb.t6 .e-em { animation: e-rise 2.2s ease-out infinite } .emb.t6 .e-orb { animation: e-orbit 2.6s linear infinite } .emb.t6 .e-r1 { animation: e-spin 8s linear infinite } .emb.t6 .e-r2 { animation: e-rspin 6s linear infinite } .emb.t6 .e-sp { animation: e-tw 1.8s ease-in-out infinite } .emb.t6 .e-sheen { animation: e-sweep 2.4s ease-in-out infinite }
+/* Madness Master: the crown stays gold; the glow, pulses, sparks and sparkles cycle through every colour */
+@property --mc { syntax: "<color>"; inherits: true; initial-value: #ffd84a; }
+@keyframes e-mc { 0% { --mc: #ff2f6d } 17% { --mc: #ff9a1a } 33% { --mc: #ffe14a } 50% { --mc: #39ff7a } 67% { --mc: #2fb8ff } 83% { --mc: #b26bff } 100% { --mc: #ff2f6d } }
+@keyframes e-mglow { 0%,100% { filter: drop-shadow(0 0 3px var(--mc)) } 50% { filter: drop-shadow(0 0 10px var(--mc)) drop-shadow(0 0 2px #fff) } }
+.emb.tm { animation: e-mc 3s linear infinite, e-mglow 1.4s ease-in-out infinite; }
+.emb.tm > path, .emb.tm > rect, .emb.tm > circle { animation: e-bob 1.4s ease-in-out infinite }
+.emb.tm .e-rip { stroke: var(--mc); animation: e-ripple 1.4s ease-out infinite } .emb.tm .e-em { fill: var(--mc); animation: e-rise 1.8s ease-out infinite }
+.emb.tm .e-orb circle, .emb.tm .e-sp { fill: var(--mc) } .emb.tm .e-orb { animation: e-orbit 2s linear infinite }
+.emb.tm .e-sp { animation: e-tw 1.2s ease-in-out infinite } .emb.tm .e-sheen { animation: e-sweep 1.8s ease-in-out infinite }

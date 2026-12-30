@@ -243,6 +243,25 @@ function setStatus(text, err) { $("status").textContent = text; $("status").clas
 
 // ---------------------------------------------------------------- emblems (inline SVG, no images)
 
+// little twinkling sparkles for the top prestiges and Madness Master
+const EMB_SPARKS = `<g class="e-sparks" fill="#fff">` + [[4, 5, 1], [28, 9, 0.8], [6, 27, 0.7]].map(([x, y, k], i) =>
+  `<path class="e-sp e-sp${i}" d="M${x} ${y - 3 * k} L${x + k} ${y - k} L${x + 3 * k} ${y} L${x + k} ${y + k} L${x} ${y + 3 * k} L${x - k} ${y + k} L${x - 3 * k} ${y} L${x - k} ${y - k} Z"/>`).join("") + `</g>`;
+// the moving parts around a prestige badge: colour pulses (P4+), a light sweep, rising sparks (P7+), circling sparks (P16+)
+let embN = 0;
+function embFx(tier, body) {
+  if (tier === "t0") return body;
+  const lvl = { t1: 1, t2: 2, t3: 3, t4: 4, t5: 5, t6: 6, tm: 7 }[tier], id = "emc" + (++embN);
+  const shape = (body.match(/<path [^>]*d="([^"]+)"/) || [])[1] || "";
+  const scaled = /scale\(0\.86\)/.test(body) ? ` transform="translate(16 16) scale(0.86) translate(-16 -16)"` : "";
+  const rips = lvl >= 2 ? `<g class="e-rips">${(lvl >= 4 ? [0, 1] : [0]).map(i => `<circle class="e-rip e-rip${i}" cx="16" cy="16" r="11" fill="none" stroke="${"var(--c)"}" stroke-width="1.4"/>`).join("")}</g>` : "";
+  const sheen = `<defs><clipPath id="${id}"><path d="${shape}"${scaled}/>${tier === "tm" ? `<rect x="4" y="25" width="24" height="4"/>` : ""}</clipPath>` +
+    `<linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>` +
+    `<g clip-path="url(#${id})"><rect class="e-sheen" x="-14" y="-4" width="9" height="40" fill="url(#${id}g)"/></g>`;
+  const embers = lvl >= 3 ? `<g class="e-embers">${[[11, 0], [20, .6], [15, 1.2], [23, 1.8], [8, 2.4]].slice(0, lvl === 3 ? 2 : lvl === 4 ? 3 : 5)
+    .map(([x, d], i) => `<circle class="e-em" cx="${x}" cy="24" r="1.1" fill="var(--c)" style="animation-delay:${d}s"/>`).join("")}</g>` : "";
+  const orbs = lvl >= 5 ? `<g class="e-orbs">${(lvl >= 6 ? [0, 1] : [0]).map(i => `<g class="e-orb e-orb${i}"><circle cx="16" cy="0.8" r="1.5" fill="#fff"/></g>`).join("")}</g>` : "";
+  return rips + body + sheen + orbs + embers;
+}
 function emblem(lv, px) {
   const c = lv.rank.colour;
   const s = px || 28;
@@ -250,7 +269,7 @@ function emblem(lv, px) {
   if (lv.master) {
     body = `<path d="M4 25 L6 9 L12 16 L16 5 L20 16 L26 9 L28 25 Z" fill="${c}" stroke="#2b1d00" stroke-width="1.6" stroke-linejoin="round"/>` +
       `<rect x="4" y="25" width="24" height="4" rx="1" fill="#ff7a1a" stroke="#2b1d00" stroke-width="1.2"/>` +
-      `<circle cx="16" cy="18" r="2.4" fill="#ff4d5e"/>`;
+      `<circle cx="16" cy="18" r="2.4" fill="#ff4d5e"/>` + EMB_SPARKS;
   } else if (lv.prestige === 0) {
     const n = Math.min(5, 1 + Math.floor((lv.level - 1) / 10));
     const tier = ["#7d8b81", "#9fb3a5", "#46dc5a", "#3d8bfd", "#ecd628"][n - 1];
@@ -269,13 +288,15 @@ function emblem(lv, px) {
       const r = i % 2 ? 6.5 : 14, a = (Math.PI * i) / pts - Math.PI / 2;
       d += (i ? "L" : "M") + (16 + r * Math.cos(a)).toFixed(1) + " " + (16 + r * Math.sin(a)).toFixed(1) + " ";
     }
-    const rings = (p > 10 ? `<circle cx="16" cy="16" r="15" fill="none" stroke="${c}" stroke-width="1.6"/>` : "") +
-      (p > 15 ? `<circle cx="16" cy="16" r="12.6" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 1.5"/>` : "");
-    body = rings + `<g${p > 10 ? ` transform="translate(16 16) scale(0.86) translate(-16 -16)"` : ""}><path d="${d}Z" fill="${c}" stroke="#101410" stroke-width="1.4" stroke-linejoin="round"/>` +
-      `<text x="16" y="20.5" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${p >= 10 ? 9.5 : 12}" fill="#101410">${p}</text></g>`;
+    const rings = (p > 10 ? `<circle class="e-r1" cx="16" cy="16" r="15" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="${p > 15 ? "6 2" : "none"}"/>` : "") +
+      (p > 15 ? `<circle class="e-r2" cx="16" cy="16" r="12.6" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 1.5"/>` : "");
+    body = rings + `<g class="e-star"><g${p > 10 ? ` transform="translate(16 16) scale(0.86) translate(-16 -16)"` : ""}><path d="${d}Z" fill="${c}" stroke="#101410" stroke-width="1.4" stroke-linejoin="round"/>` +
+      `<text x="16" y="20.5" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${p >= 10 ? 9.5 : 12}" fill="#101410">${p}</text></g></g>` + (p > 15 ? EMB_SPARKS : "");
   }
   const label = lv.master ? `${lv.rank.name} ${lv.masterLevel}` : lv.prestige ? `Prestige ${lv.prestige} (${lv.rank.name}), level ${lv.level}` : `Level ${lv.level}`;
-  return `<svg class="emb" width="${s}" height="${s}" viewBox="0 0 32 32" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${body}</svg>`;
+  // animation tier: the higher the prestige, the more it moves (Panoz 2026-12-30)
+  const tier = lv.master ? "tm" : !lv.prestige ? "t0" : lv.prestige >= 20 ? "t6" : lv.prestige >= 16 ? "t5" : lv.prestige >= 11 ? "t4" : lv.prestige >= 7 ? "t3" : lv.prestige >= 4 ? "t2" : "t1";
+  return `<svg class="emb ${tier}" style="--c:${c}" width="${s}" height="${s}" viewBox="0 0 32 32" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${embFx(tier, body)}</svg>`;
 }
 const lvText = lv => lv.master ? `Master ${lv.masterLevel}` : (lv.prestige ? `P${lv.prestige} · ` : "") + `Lv ${lv.level}`;
 const nameStyle = p => p.lv.prestige >= 1 ? ` style="color:${p.lv.rank.colour}"` : "";
