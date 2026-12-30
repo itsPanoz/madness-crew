@@ -304,13 +304,15 @@ function emblem(lv, px) {
     const pts = round >= 7 ? 8 : round >= 4 ? 6 : 5;
     let d = "";
     for (let i = 0; i < pts * 2; i++) {
-      const r = i % 2 ? 6.5 : 14, a = (Math.PI * i) / pts - Math.PI / 2;
+      const r = i % 2 ? 8.6 : 14.5, a = (Math.PI * i) / pts - Math.PI / 2;
       d += (i ? "L" : "M") + (16 + r * Math.cos(a)).toFixed(1) + " " + (16 + r * Math.sin(a)).toFixed(1) + " ";
     }
     const rings = (p > 10 ? `<circle class="e-r1" cx="16" cy="16" r="15" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="${p > 15 ? "6 2" : "none"}"/>` : "") +
       (p > 15 ? `<circle class="e-r2" cx="16" cy="16" r="12.6" fill="none" stroke="${c}" stroke-width="1" stroke-dasharray="2 1.5"/>` : "");
-    body = rings + `<g class="e-star"><g${p > 10 ? ` transform="translate(16 16) scale(0.86) translate(-16 -16)"` : ""}><path d="${d}Z" fill="${c}" stroke="#101410" stroke-width="1.4" stroke-linejoin="round"/>` +
-      `<text x="16" y="20.5" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${num >= 10 ? 9.5 : 12}" fill="#101410">${num}</text></g></g>` + (p > 15 ? EMB_SPARKS : "");
+    body = rings + `<g class="e-star"><g${p > 10 ? ` transform="translate(16 16) scale(0.86) translate(-16 -16)"` : ""}><path d="${d}Z" fill="${c}" stroke="#101410" stroke-width="1.4" stroke-linejoin="round"/></g>` +
+      // the number sits outside the shrunk star so two-digit levels stay readable (Panoz 2026-12-30)
+      `<circle cx="16" cy="16" r="7.4" fill="#101410" fill-opacity=".5"/>` +
+      `<text x="16" y="${num >= 10 ? 20 : 20.5}" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${num >= 10 ? 11 : 12.5}" letter-spacing="-0.4" fill="#fff" stroke="#101410" stroke-width="1.6" paint-order="stroke">${num}</text></g>` + (p > 15 ? EMB_SPARKS : "");
   }
   const label = lv.master ? `${lv.rank.name} ${lv.masterLevel}` : lv.prestige ? (lv.showP ? `Prestige ${lv.prestige} · ${lv.rank.name}` : `Prestige ${lv.prestige} · ${lv.rank.name} · Level ${lv.level}`) : `Level ${lv.level}`;
   // animation tier: the higher the prestige, the more it moves (Panoz 2026-12-30)
@@ -328,7 +330,7 @@ function who(p, opts) {
   const o = opts || {};
   if (p.hidden) return `<span class="who former" title="No longer in the League">${esc(p.name)}</span>`;
   const av = p.avatar_url ? `<img class="pic" src="${esc(p.avatar_url)}" alt="" loading="lazy" onerror="this.remove()">` : esc((p.name[0] || "?").toUpperCase());
-  return `<span class="who">${o.noEmblem ? "" : emblem(p.lv, o.size || 40)}<span class="av" style="background:${colour(p.name)}">${av}</span>` +
+  return `<span class="who">${o.noEmblem ? "" : emblem(p.lv, o.size || 44)}<span class="av" style="background:${colour(p.name)}">${av}</span>` +
     `<button type="button" data-act="profile" data-id="${p.id}"${nameStyle(p)}>${esc(p.name)}</button>${crewTag(p)}</span>`;
 }
 const placeChip = (place, field) => place == null ? `<span class="chip dnf" title="did not finish">DNF</span>` :
