@@ -1368,14 +1368,20 @@ function renderRecords() {
   ].join("");
 
   // champions: every tournament that hands out placings, newest first, and trophies per driver
-  const champs = D.tournaments.map(t => ({ t, v: L.tours.get(t.id) })).filter(x => x.v.awarded)
+  const champs = D.tournaments.filter(t => tourGame(t) === curGame).map(t => ({ t, v: L.tours.get(t.id) })).filter(x => x.v.awarded)
     .map(x => ({ ...x, at: Date.parse(x.t.starts_at) || 0, podium: x.v.places.slice().sort((a, b) => a.place - b.place) }))
     .sort((a, b) => b.at - a.at);
   const cups = new Map();
   for (const c of champs) for (const x of c.podium) if (x.place <= 3) { const r = cups.get(x.id) || cups.set(x.id, [0, 0, 0]).get(x.id); r[x.place - 1]++; }
   const cupRows = [...cups.entries()].filter(([id]) => P(id) && !P(id).hidden).sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1] || b[1][2] - a[1][2]);
   // the wall is a record, so a removed driver's wins stay on their tournament pages, not here
-  const wall = champs.filter(c => { const w = c.podium.find(x => x.place === 1); return !(w && P(w.id) && P(w.id).hidden); }).map(c => { const w = c.podium.find(x => x.place === 1); return `<button type="button" class="champ" data-act="open-t" data-id="${c.t.id}"><img class="cup" src="img/trophy-1.png" alt=""><span><b>${esc(w ? nameOf(w.id) : "?")}</b><small>${esc(c.t.name)} · ${fmtDay(c.at)}${c.t.format === "imported" ? " · Challonge" : ""}</small></span></button>`; }).join("");
+  const wallRows = champs.filter(c => { const w = c.podium.find(x => x.place === 1); return w && !(P(w.id) && P(w.id).hidden); });
+  const byYear = new Map();
+  for (const c of wallRows) { const y = c.at ? new Date(c.at).getFullYear() : "Undated"; (byYear.get(y) || byYear.set(y, []).get(y)).push(c); }
+  const podName = (c, n) => { const x = c.podium.find(y => y.place === n); return x ? `${n === 2 ? "2nd" : "3rd"} ${esc(nameOf(x.id))}` : ""; };
+  const wall = [...byYear].map(([y, list]) => `<div class="wall-year">${y}</div>` + list.map(c => { const w = c.podium.find(x => x.place === 1);
+    return `<button type="button" class="wall-row" data-act="open-t" data-id="${c.t.id}"><span class="mini">${c.at ? fmtDay(c.at) : ""}</span><img class="cup" src="img/trophy-1.png" alt="">` +
+      `<span class="wall-champ">${bkAv(w.id)}<b>${esc(nameOf(w.id))}</b></span><span class="wall-t">${esc(c.t.name)}</span><span class="mini">${[podName(c, 2), podName(c, 3)].filter(Boolean).join(" · ")}</span></button>`; }).join("")).join("");
 
   // seasons: the winner of every finished season, the leader of the running one
   const today = new Date().toISOString().slice(0, 10);
@@ -1399,8 +1405,8 @@ function renderRecords() {
 
   $("records-body").innerHTML = `
     <div class="card"><h3 class="h3">All-time records</h3><div class="rtiles">${records}</div></div>
-    <div class="card"><h3 class="h3">Champions wall</h3>
-      <div class="twocol"><div class="champs">${wall || `<p class="none">No finished tournaments yet.</p>`}</div>
+    <div class="card"><h3 class="h3">Champions · ${esc(GAMES[curGame].short)}</h3>
+      <div class="twocol"><div class="champs">${wall || `<p class="none">No finished ${esc(GAMES[curGame].short)} tournaments yet.</p>`}</div>
       <div><h4>Trophy cabinet</h4><div class="tw"><table><thead><tr><th>Driver</th><th class="num">1st</th><th class="num">2nd</th><th class="num">3rd</th></tr></thead><tbody>${cupRows.map(([id, c]) => `<tr><td>${who(P(id), { size: 18 })}</td><td class="num pts">${c[0]}</td><td class="num">${c[1]}</td><td class="num">${c[2]}</td></tr>`).join("")}</tbody></table></div></div></div></div>
     <div class="card"><h3 class="h3">Season winners</h3><div class="rtiles">${seasons || `<p class="none">No seasons yet.</p>`}</div></div>
     <div class="card"><h3 class="h3">Prestige roll</h3><p class="mini">The first driver to earn enough XP for each prestige.</p><div class="prolls">${roll.join("")}</div></div>`;

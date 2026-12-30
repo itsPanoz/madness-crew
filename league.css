@@ -421,3 +421,13 @@ img.favmini { height: 22px; width: auto; }
 .bk-box.bk-max { position: fixed; inset: 0; z-index: 1000; }
 .bk-box:fullscreen .bk-wide, .bk-box.bk-max .bk-wide { display: block !important; overflow: visible; }
 .bk-box:fullscreen .bk-narrow, .bk-box.bk-max .bk-narrow { display: none !important; }
+
+/* champions wall by year (Panoz 2026-12-30) */
+.wall-year { font: 700 15px var(--display); color: var(--yellow); margin: 10px 0 2px; }
+.wall-year:first-child { margin-top: 0; }
+.wall-row { display: grid; grid-template-columns: 92px 24px minmax(0, 1.1fr) minmax(0, 1.3fr) minmax(0, 1.2fr); gap: 10px; align-items: center; width: 100%; text-align: left; padding: 7px 8px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--fg); font: inherit; cursor: pointer; }
+.wall-row:hover, .wall-row:focus-visible { background: var(--panel2); }
+.wall-row .cup { width: 22px; height: 22px; }
+.wall-champ { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.wall-champ b, .wall-t { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .wall-row { grid-template-columns: 24px minmax(0, 1fr); } .wall-row > .mini:first-child { grid-column: 1 / -1; } .wall-row .wall-t, .wall-row > .mini:last-child { grid-column: 2; } }
