@@ -575,3 +575,14 @@ img.favmini { height: 22px; width: auto; }
 .h2h-vs { align-self: center; }
 @media (max-width: 560px) { .h2h-pic .me-pic, .h2h-pic .me-pic > .av { width: 72px; height: 72px; font-size: 30px; } .h2h-pic .me-pic > svg.emb { width: 34px; height: 34px; right: -10px; bottom: -10px; } .h2h-vsword { font-size: 30px; } }
 .h2h-side { min-width: 0; } .h2h-side select { max-width: 100%; min-width: 0; } @media (max-width: 560px) { .h2h-side select { width: 100%; font-size: 14px; } .hth { gap: 6px; } }
+
+/* report: change a driver's name (Panoz 2026-12-30) */
+.order .nm { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.order .rn-btn { font-size: 13px; opacity: .6; padding: 0 4px; }
+.order .rn-btn:hover, .order .rn-btn:focus-visible { opacity: 1; }
+.order .nm.rn { flex: 1; gap: 6px; }
+.order .nm.rn input { flex: 1; min-width: 120px; font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--yellow); border-radius: 4px; padding: 4px 6px; }
+/* the picture box is a real box everywhere, so the prestige badge sits on its corner (Panoz 2026-12-30) */
+.me-pic { display: inline-block; vertical-align: middle; }
+.h2h-pic .me-pic { display: block; }
+.me-pic > .av { position: relative; display: grid; place-items: center; overflow: hidden; }

@@ -1725,6 +1725,7 @@ function reportDialog(opt) {
   if (old) Object.assign(opt, { t: old.tournament_id, key: old.match_key || undefined, round: old.round || undefined, heat: old.heat || undefined });
   const t = opt.t ? D.tournaments.find(x => x.id === opt.t) : null;
   const fixed = !!opt.players || !!(old && old.match_key);
+  renameI = null;
   order = old ? old.results.map(x => ({ id: x.player_id, dnf: !!x.dnf, score: x.score != null ? String(x.score) : "", car: x.car || "", team: x.team || "" }))
     : (opt.players || (me ? [me.id] : [])).map(id => ({ id, dnf: false, score: "", car: "" }));
   pickI = null;
@@ -1898,15 +1899,40 @@ function shrinkShot(file) {
     img.src = URL.createObjectURL(file);
   });
 }
+// a driver's name in the report, with a pencil to fix it when it's the wrong driver (Panoz 2026-12-30)
+let renameI = null;
+function nmCell(o, i, fixed) {
+  const shown = o.newName ? o.newName + " (new)" : nameOf(o.id);
+  if (renameI === i) return `<span class="nm rn"><input class="r-rename" id="r-rename" list="r-allnames" maxlength="32" autocomplete="off" value="${esc(o.newName || nameOf(o.id))}" aria-label="The right driver's name">` +
+    `<button type="button" class="btn small" data-act="r-renameok" data-i="${i}">OK</button><button type="button" class="x" data-act="r-renamecancel" aria-label="Cancel">×</button></span>`;
+  return `<span class="nm">${esc(shown)}${`<button type="button" class="x rn-btn" data-act="r-rename" data-i="${i}" title="Wrong driver? Change the name" aria-label="Change ${esc(shown)}">✎</button>`}</span>`; // also in bracket and imported races, where the line-up is otherwise fixed
+}
+function renameRow(i) {
+  const box = $("r-rename"), o = order[i];
+  const name = box ? box.value.replace(/\s+/g, " ").trim().slice(0, 32) : "";
+  if (!o || !name) return;
+  const known = drivers().find(x => nameMatch(x, name));
+  if (known) {
+    if (order.some((x, j) => j !== i && x.id === known.id)) { alert(`${known.name} is already in this race.`); return; }
+    o.id = known.id; delete o.newName;
+  } else {
+    if (order.some((x, j) => j !== i && x.newName && sameName(x.newName) === sameName(name))) { alert(`${name} is already in this race.`); return; }
+    o.id = null; o.newName = name;
+  }
+  renameI = null;
+  drawOrder($("r-order").dataset.fixed);
+}
 function drawOrder(fixed) {
   const ol = $("r-order");
   if (!ol) return;
+  if (!$("r-allnames")) ol.insertAdjacentHTML("afterend", `<datalist id="r-allnames"></datalist>`);
+  $("r-allnames").innerHTML = drivers().slice().sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${esc(p.name)}"></option>`).join("");
   ol.innerHTML = order.map((o, i) => byScore
-    ? `<li><span class="seed">${i + 1}</span><button type="button" class="carbtn" data-act="r-car" data-i="${i}" title="Pick ${esc(o.newName || nameOf(o.id))}'s car">${o.car ? carImg(o.car, "ocar") : "+ car"}</button><span class="nm">${esc(o.newName ? o.newName + " (new)" : nameOf(o.id))}</span>
+    ? `<li><span class="seed">${i + 1}</span><button type="button" class="carbtn" data-act="r-car" data-i="${i}" title="Pick ${esc(o.newName || nameOf(o.id))}'s car">${o.car ? carImg(o.car, "ocar") : "+ car"}</button>${nmCell(o, i, fixed)}
       ${teamsUsed() ? `<button type="button" class="teamchip ${o.team || "none"}" data-act="r-team" data-i="${i}" title="Tap to switch team">${o.team === "cops" ? "Cops" : o.team === "robbers" ? "Robbers" : "Pick team"}</button>` : ""}
       <label class="mini">Score <input class="r-score" type="number" inputmode="numeric" data-i="${i}" value="${esc(o.score)}" aria-label="${esc(o.newName ? o.newName + " (new)" : nameOf(o.id))}'s score"></label>
       ${fixed ? "" : `<button type="button" class="x" data-act="r-remove" data-i="${i}" aria-label="Remove">×</button>`}</li>`
-    : `<li><span class="seed">${i + 1}</span><button type="button" class="carbtn" data-act="r-car" data-i="${i}" title="Pick ${esc(o.newName || nameOf(o.id))}'s car">${o.car ? carImg(o.car, "ocar") : "+ car"}</button><span class="nm">${esc(o.newName ? o.newName + " (new)" : nameOf(o.id))}</span>
+    : `<li><span class="seed">${i + 1}</span><button type="button" class="carbtn" data-act="r-car" data-i="${i}" title="Pick ${esc(o.newName || nameOf(o.id))}'s car">${o.car ? carImg(o.car, "ocar") : "+ car"}</button>${nmCell(o, i, fixed)}
     <button type="button" class="x" data-act="r-up" data-i="${i}" aria-label="Move up"${i ? "" : " disabled"}>▲</button>
     <button type="button" class="x" data-act="r-down" data-i="${i}" aria-label="Move down"${i < order.length - 1 ? "" : " disabled"}>▼</button>
     <label class="mini"><input type="checkbox" data-act="r-dnf" data-i="${i}"${o.dnf ? " checked" : ""}> DNF</label>
@@ -2258,7 +2284,10 @@ document.addEventListener("click", e => {
     case "r-up": { pickI = null; const i = +b.dataset.i; [order[i - 1], order[i]] = [order[i], order[i - 1]]; drawOrder($("r-order").dataset.fixed); break; }
     case "r-down": { pickI = null; const i = +b.dataset.i; [order[i + 1], order[i]] = [order[i], order[i + 1]]; drawOrder($("r-order").dataset.fixed); break; }
     case "r-team": { const o = order[+b.dataset.i]; if (o) { o.team = o.team === "cops" ? "robbers" : "cops"; drawOrder($("r-order").dataset.fixed); } break; }
-    case "r-remove": pickI = null; order.splice(+b.dataset.i, 1); drawOrder(false); break;
+    case "r-rename": renameI = +b.dataset.i; pickI = null; drawOrder($("r-order").dataset.fixed); { const x = $("r-rename"); if (x) { x.focus(); x.select(); } } break;
+    case "r-renameok": renameRow(+b.dataset.i); break;
+    case "r-renamecancel": renameI = null; drawOrder($("r-order").dataset.fixed); break;
+    case "r-remove": renameI = null; pickI = null; order.splice(+b.dataset.i, 1); drawOrder(false); break;
     case "r-add": if ($("r-add").value) { order.push({ id: $("r-add").value, dnf: false }); drawOrder(false); } break;
     case "r-addnew": addTyped(); break;
     case "demo-reset": if (confirm("Put the demo back to how it started?")) act(() => store.reset()); break;
@@ -2280,6 +2309,8 @@ document.addEventListener("input", e => {
 // names in brackets are tappable spans: Enter / Space work like a click
 document.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("span[data-act], div[role=button][data-act]")) { e.preventDefault(); e.target.click(); }
+  if (e.key === "Enter" && e.target.id === "r-rename") { e.preventDefault(); renameRow(renameI); }
+  if (e.key === "Escape" && e.target.id === "r-rename") { e.preventDefault(); e.stopPropagation(); renameI = null; drawOrder($("r-order").dataset.fixed); }
 });
 document.addEventListener("change", e => {
   if (e.target.id === "h2h-a") { h2hA = e.target.value; if (h2hB === h2hA) h2hB = null; renderH2H(); return; }
