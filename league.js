@@ -255,6 +255,7 @@ const EMB_SPARKS = `<g class="e-sparks" fill="#fff">` + [[4, 5, 1], [28, 9, 0.8]
   `<path class="e-sp e-sp${i}" d="M${x} ${y - 3 * k} L${x + k} ${y - k} L${x + 3 * k} ${y} L${x + k} ${y + k} L${x} ${y + 3 * k} L${x - k} ${y + k} L${x - 3 * k} ${y} L${x - k} ${y - k} Z"/>`).join("") + `</g>`;
 // the moving parts around a prestige badge: colour pulses (P4+), a light sweep, rising sparks (P7+), circling sparks (P16+)
 let embN = 0;
+const LV_TIERS = ["#8f9c93", "#46dc5a", "#3d8bfd", "#ecd628", "#ff4d4d", "#ff8a1a"];
 function embFx(tier, body) {
   if (tier === "t0") return body;
   const lvl = { t1: 1, t2: 2, t3: 3, t4: 4, t5: 5, t6: 6, tm: 7 }[tier], id = "emc" + (++embN);
@@ -280,12 +281,13 @@ function emblem(lv, px) {
       `<circle cx="16" cy="18" r="2.4" fill="#ff4d5e"/>` + EMB_SPARKS;
   } else if (lv.prestige === 0) {
     // before prestige: a hexagon plate with the level, its rim and five dots in the tier colour (Panoz 2026-12-30)
-    const t = Math.min(4, Math.floor((lv.level - 1) / 10));
-    const tier = ["#8f9c93", "#b9c9be", "#46dc5a", "#3d8bfd", "#ecd628"][t], gid = "lvg" + (++embN);
+    // 1–10 grey, 11–20 green, 21–30 blue, 31–40 yellow, 41–50 red, 51+ orange (Panoz 2026-12-30)
+    const t = Math.min(5, Math.floor((lv.level - 1) / 10));
+    const tier = LV_TIERS[t], gid = "lvg" + (++embN);
     const hex = [0, 1, 2, 3, 4, 5].map(i => { const a = (Math.PI / 3) * i - Math.PI / 2; return (16 + 14 * Math.cos(a)).toFixed(1) + " " + (16 + 14 * Math.sin(a)).toFixed(1); }).join(" L");
     body = `<defs><radialGradient id="${gid}" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#2c3640"/><stop offset="1" stop-color="#11161b"/></radialGradient></defs>` +
       `<path d="M${hex} Z" fill="url(#${gid})" stroke="${tier}" stroke-width="2" stroke-linejoin="round"/>` +
-      [0, 1, 2, 3, 4].map(i => `<circle cx="${10 + i * 3}" cy="8.2" r="1.1" fill="${i <= t ? tier : "#ffffff30"}"/>`).join("") +
+      [0, 1, 2, 3, 4, 5].map(i => `<circle cx="${8.5 + i * 3}" cy="8.2" r="1.05" fill="${i <= t ? tier : "#ffffff30"}"/>`).join("") +
       `<text x="16" y="22.4" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${lv.level >= 10 ? 12 : 13}" fill="${tier}">${lv.level}</text>`;
   } else {
     // a star in the prestige colour with the prestige number; more points every few prestiges.
@@ -1458,7 +1460,7 @@ function renderRecords() {
 function renderRanks() {
   const x = CFG.xp, R = CORE.levelRules(CFG);
   const fake = (prestige, level, master) => ({ prestige, level, master, masterLevel: 1, rank: master ? CORE.MASTER : CORE.PRESTIGES[prestige] });
-  const lvl = [1, 11, 21, 31, 41].map(l => `<div class="embrow">${emblem(fake(0, l), 40)}<span>Levels ${l}–${l === 41 ? R.max : Math.min(l + 9, R.max)}</span></div>`).join("");
+  const lvl = [1, 11, 21, 31, 41, 51].filter(l => l <= R.max).map(l => `<div class="embrow">${emblem(fake(0, l), 40)}<span>Levels ${l}–${l === 51 ? R.max : Math.min(l + 9, R.max)}</span></div>`).join("");
   const pres = CORE.PRESTIGES.slice(1).map((p, i) => `<div class="embrow">${emblem(fake(i + 1, 1), 40)}<span style="color:${p.colour}">P${i + 1} ${esc(p.name)}</span></div>`).join("") +
     `<div class="embrow">${emblem(fake(R.maxPrestige, R.max, true), 40)}<span style="color:${CORE.MASTER.colour}">${CORE.MASTER.name}</span></div>`;
   const titles = CORE.LEVEL_TITLES.map(([l, t]) => `<li><b>${l}</b> ${esc(t)}</li>`).join("");
