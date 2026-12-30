@@ -598,10 +598,10 @@ svg.emb { cursor: help; }
 #game-tabs.game-tabs button[aria-pressed="true"] { opacity: 1; filter: none; background: #ffffff12; box-shadow: 0 0 0 3px #f5d90a, 0 0 18px #f5d90a55; }
 #game-tabs.game-tabs img { height: 58px; width: auto; display: block; }
 @media (max-width: 640px) { #game-tabs.game-tabs { gap: 6px; } #game-tabs.game-tabs img { height: 36px; } #game-tabs.game-tabs button { padding: 4px 5px; } }
-#wr-banner #latest-hero h3 { margin-top: 14px; }
-#wr-banner .wr-logo { justify-self: center; width: 100%; max-width: 340px; filter: drop-shadow(6px 8px 0 rgba(0,0,0,.45)); }
-#wr-banner .pd button { all: unset; cursor: pointer; font-size: 20px; font-weight: 900; }
-#wr-banner .pd .av { width: 40px; height: 40px; }
+#latest-hero.sr-hero h3 { margin-top: 14px; }
+#latest-hero.sr-hero .wr-logo { justify-self: center; width: 100%; max-width: 340px; filter: drop-shadow(6px 8px 0 rgba(0,0,0,.45)); }
+#latest-hero.sr-hero .pd button { all: unset; cursor: pointer; font-size: 20px; font-weight: 900; }
+#latest-hero.sr-hero .pd .av { width: 40px; height: 40px; }
 #podium { display: flex; justify-content: center; align-items: flex-end; gap: 14px; margin: 10px 0 18px; }
 #podium:empty { display: none; }
 #podium .pod { display: grid; justify-items: center; gap: 6px; width: 170px; text-align: center; }
@@ -616,6 +616,16 @@ svg.emb { cursor: help; }
 @media (max-width: 640px) { #podium { gap: 6px; } #podium .pod { width: 31%; } #podium .pod > .av { width: 44px; height: 44px; font-size: 20px; } #podium .pod-step { font-size: 28px; } #podium .pod1 .pod-step { height: 100px; } #podium .pod2 .pod-step { height: 80px; } #podium .pod3 .pod-step { height: 64px; } }
 @media (max-width: 640px) {
   #game-tabs.game-tabs { flex-wrap: nowrap; } #game-tabs.game-tabs img { height: 30px; }
-  #wr-banner .wr-logo { max-width: 200px; }
+  #latest-hero.sr-hero .wr-logo { max-width: 200px; }
   #podium .pod { width: 31%; min-width: 0; } #podium .pod-name { min-width: 0; } #podium .pod-name .crewbadge { display: none; } #podium .pod-name button { font-size: 14px; }
 }
+
+/* speedruns: the banner's runner picture, flag and crew logo keep their own sizes (the League banner sizes car pictures) */
+#latest-hero.sr-hero .pd .av { width: 44px; height: 44px; font-size: 20px; border-radius: 8px; }
+#latest-hero.sr-hero .pd .av img.pic { width: 100%; height: 100%; }
+#latest-hero.sr-hero .pd .av img.flag { width: 18px; height: auto; right: -5px; bottom: -4px; }
+#latest-hero.sr-hero .pd img.crewbadge { width: auto; height: 22px; }
+/* speedruns: runner cells stay real table cells so the row lines line up */
+#standings-table td.who { display: table-cell; white-space: nowrap; }
+#standings-table td.who > .av { display: inline-grid; vertical-align: middle; margin-right: 8px; }
+#standings-table td.who > button, #standings-table td.who > img { vertical-align: middle; }
