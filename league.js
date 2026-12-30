@@ -1261,8 +1261,8 @@ function renderProfile() {
   const rank = rated.indexOf(p) + 1;
   const peak = peakOf(p) || (p.races ? 0 : 1000);
   const xb = p.xpBy;
-  const src = `<a href="driver.html#d=${encodeURIComponent(p.name)}">Driver page</a>` +
-    (p.src_name ? ` · <a href="index.html#player=${encodeURIComponent(p.src_name)}">Speedrun card</a>` : "");
+  // the Drivers page is gone (Panoz 2026-12-30): a button straight to their card on the Speedruns page instead
+  const src = `<a class="xlink" href="index.html?game=${curGame}#player=${encodeURIComponent(p.src_name || p.name)}">🏁 Speedrun stats →</a>`;
   const canEdit = isOrg || (me && me.id === p.id);
   s.innerHTML = `<div class="sec-head"><h2>Driver</h2><button type="button" class="btn ghost small" data-act="close-p">Close</button></div>
   <div class="card">
@@ -2394,6 +2394,13 @@ $("report-casual").addEventListener("click", () => reportDialog({}));
   const m = location.hash.match(/^#([tp])=(.+)$/);
   if (m && m[1] === "t" && D.tournaments.some(t => t.id === m[2])) { openT = m[2]; renderTourList(); $("tview").scrollIntoView(); }
   if (m && m[1] === "p" && L.P.has(m[2])) { openP = m[2]; renderProfile(); $("profile").scrollIntoView(); }
+  // league.html#name=<name>: from a Speedruns player card (or an old Drivers page link)
+  const nm = location.hash.match(/^#name=(.+)$/);
+  if (nm) {
+    const want = decodeURIComponent(nm[1]);
+    const p = drivers().find(x => nameMatch(x, want) || (x.src_name && sameName(x.src_name) === sameName(want)));
+    if (p) { openP = p.id; renderProfile(); history.replaceState(null, "", "#p=" + p.id); $("profile").scrollIntoView(); }
+  }
   let timer = null;
   store.onChange(() => { clearTimeout(timer); timer = setTimeout(refresh, 400); });
 })();

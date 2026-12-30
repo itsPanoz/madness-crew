@@ -2,48 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drivers · Madness Crew</title>
-<meta name="description" content="Madness Crew driver pages: League racing and speedrun.com runs for every driver.">
-<link rel="icon" href="img/logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<title>Madness Crew</title>
+<meta name="robots" content="noindex">
 <script>
-  window.FRESH = Math.floor(Date.now() / 600000);
-  document.write('<link rel="stylesheet" href="style.css?t=' + window.FRESH + '">');
-  document.write('<link rel="stylesheet" href="driver.css?t=' + window.FRESH + '">');
+  // the Drivers page was folded into the League and Speedruns pages (Panoz 2026-12-30):
+  // driver.html#d=<name> now opens that driver's League profile
+  var m = location.hash.match(/^#d=(.+)$/);
+  location.replace("league.html" + (m ? "#name=" + m[1] : ""));
 </script>
 </head>
-<body>
-<header class="site-head">
-  <div class="wrap head-row">
-    <a class="brand" href="index.html"><img src="img/logo.png" alt="Madness Crew logo"><span><b id="site-name">Madness Crew</b><small>Drivers · League racing and speedruns</small></span></a>
-    <nav aria-label="Sections">
-      <a href="index.html" class="other">Speedruns</a>
-      <a href="league.html" class="other">League</a>
-      <a href="driver.html">Drivers</a>
-    </nav>
-  </div>
-</header>
-
-<main class="wrap">
-  <p class="status" id="status" role="status">Loading…</p>
-  <section id="driver"></section>
-</main>
-
-<script>
-  document.write('<script src="crew.js?t=' + window.FRESH + '"><\/script>');
-  document.write('<script src="league-config.js?t=' + window.FRESH + '"><\/script>');
-</script>
-<script>
-  // the same as the League page: the database library once connected, else the demo history
-  if (window.LEAGUE && window.LEAGUE.supabaseUrl && window.LEAGUE.supabaseKey)
-    document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');
-  else
-    document.write('<script src="league-history.js?t=' + window.FRESH + '"><\/script>');
-  document.write('<script src="league-core.js?t=' + window.FRESH + '"><\/script>');
-  document.write('<script src="league-demo.js?t=' + window.FRESH + '"><\/script>');
-  document.write('<script src="driver.js?t=' + window.FRESH + '"><\/script>');
-</script>
-</body>
+<body><p><a href="league.html">Go to the League</a></p></body>
 </html>
