@@ -383,3 +383,12 @@ td.wl { white-space: nowrap; }
   border-radius: 10px; padding: 18px 22px; max-width: min(92vw, 380px); box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
 .pup-card > b { font: 800 34px/1 var(--display); color: var(--yellow); text-transform: uppercase; letter-spacing: .03em; }
 .pup-card small { color: var(--dim); }
+
+/* the game logos by Find a driver (pick a game): the picked one bright and ringed, the rest dimmed */
+.finder { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.game-logos { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.game-logos button { background: none; border: 0; padding: 3px; border-radius: 6px; cursor: pointer; opacity: .45; transition: opacity .15s; line-height: 0; }
+.game-logos button:hover, .game-logos button:focus-visible { opacity: .85; }
+.game-logos button[aria-pressed="true"] { opacity: 1; outline: 3px solid #f5d90a; outline-offset: 1px; }
+.game-logos img { height: 44px; width: auto; display: block; border-radius: 4px; }
+@media (max-width: 640px) { .game-logos img { height: 32px; } }

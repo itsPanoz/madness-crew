@@ -442,6 +442,8 @@ function favouriteCar(p) {
 
 function renderLadder() {
   const min = CFG.ladderMinRaces || 3;
+  // the game logos by Find a driver: the same picker as the ladder's MM1 / MM2 / MTM1 / MTM2 buttons
+  if ($("game-logos")) $("game-logos").innerHTML = GKEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="${k === curGame}" title="${esc(GAMES[k].name)}"><img src="img/games/${k}.png" alt="${esc(GAMES[k].name)}"></button>`).join("");
   $("game-seg").innerHTML = GKEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="${k === curGame}" title="${esc(GAMES[k].name)}">${esc(GAMES[k].short)}</button>`).join("");
   for (const b of document.querySelectorAll("[data-period]")) b.setAttribute("aria-pressed", String(b.dataset.period === boardPeriod));
   const sortSeg = document.querySelector('[aria-label="Sort the ladder by"]');
@@ -2207,13 +2209,15 @@ for (const b of document.querySelectorAll("[data-kind]")) b.addEventListener("cl
   try { localStorage.setItem("madness-league-kind", ladderKind); } catch (e) { /* fine */ }
   renderLadder();
 });
-$("game-seg").addEventListener("click", e => {
+const onGamePick = e => {
   const b = e.target.closest("button[data-game]");
   if (!b || b.dataset.game === curGame) return;
   pickGame(b.dataset.game);
   h2hA = h2hB = null;
   renderAll();
-});
+};
+$("game-seg").addEventListener("click", onGamePick);
+if ($("game-logos")) $("game-logos").addEventListener("click", onGamePick);
 for (const b of document.querySelectorAll("[data-reckind]")) b.addEventListener("click", () => { recKind = b.dataset.reckind; renderRecords(); });
 $("new-tournament").addEventListener("click", tournamentDialog);
 $("report-casual").addEventListener("click", () => reportDialog({}));
