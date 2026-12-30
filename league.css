@@ -483,3 +483,60 @@ img.favmini { height: 22px; width: auto; }
 /* game tags: the game's desktop icon only (Panoz 2026-12-30) */
 .gtag { background: none !important; padding: 0 !important; margin-right: 6px; line-height: 0; }
 .gtag img { width: 20px; height: 20px; image-rendering: pixelated; border-radius: 3px; vertical-align: -5px; box-shadow: 0 0 0 1px #000; }
+
+/* driver names: every prestige has its own look, and it builds up the higher you go (Panoz 2026-12-30) */
+@keyframes n-glow  { 0%,100% { text-shadow: 0 0 1px var(--c) } 50% { text-shadow: 0 0 var(--g, 6px) var(--c) } }
+@keyframes n-beat  { 0%,100% { text-shadow: 0 0 1px var(--c) } 12% { text-shadow: 0 0 8px var(--c) } 24% { text-shadow: 0 0 2px var(--c) } 36% { text-shadow: 0 0 7px var(--c) } }
+@keyframes n-dglow { 0%,100% { filter: drop-shadow(0 0 1px var(--c)) } 50% { filter: drop-shadow(0 0 var(--g, 6px) var(--c)) } }
+@keyframes n-flick { 0%,19%,22%,62%,64%,100% { filter: drop-shadow(0 0 6px var(--c)) drop-shadow(0 0 2px #fff); opacity: 1 } 20%,63% { filter: none; opacity: .55 } }
+@keyframes n-zap   { 0%,90%,100% { filter: drop-shadow(0 0 3px var(--c)) } 92% { filter: drop-shadow(0 0 10px #9fd0ff) brightness(1.6) } 94% { filter: drop-shadow(0 0 3px var(--c)) } 96% { filter: drop-shadow(0 0 10px #9fd0ff) brightness(1.6) } }
+@keyframes n-shine { 0% { background-position: 150% 0 } 40%,100% { background-position: -50% 0 } }
+@keyframes n-flow  { to { background-position: -200% 0 } }
+/* names drawn with a gradient (their own colours) */
+[data-p][data-p="2"], [data-p][data-p="3"], [data-p][data-p="5"], [data-p][data-p="7"], [data-p][data-p="8"], [data-p][data-p="9"], [data-p][data-p="10"],
+[data-p][data-p="11"], [data-p][data-p="12"], [data-p][data-p="13"], [data-p][data-p="14"], [data-p][data-p="15"], [data-p][data-p="16"], [data-p][data-p="17"],
+[data-p][data-p="18"], [data-p][data-p="19"], [data-p][data-p="20"], [data-p][data-p="m"] {
+  -webkit-background-clip: text; background-clip: text; color: transparent !important; background-repeat: repeat-x; }
+/* P1 Bronze: warm, barely there glow */
+[data-p][data-p="1"]  { --g: 3px; animation: n-glow 5s ease-in-out infinite }
+/* P2 Silver: polished metal, standing still */
+[data-p][data-p="2"]  { background-image: linear-gradient(180deg, #fff 0%, #c9d1d6 45%, #8d979e 55%, #e8edf0 100%) }
+/* P3 Gold: gold leaf with a slow gleam */
+[data-p][data-p="3"]  { background-image: linear-gradient(100deg, #ecd628 40%, #fff6b0 50%, #ecd628 60%); background-size: 250% 100%; animation: n-shine 6s ease-in-out infinite }
+/* P4 Emerald: green glow that breathes */
+[data-p][data-p="4"]  { --g: 6px; animation: n-glow 3s ease-in-out infinite }
+/* P5 Sapphire: deep blue fading to sky blue */
+[data-p][data-p="5"]  { --g: 5px; background-image: linear-gradient(90deg, #3d8bfd, #7fd0ff, #3d8bfd); background-size: 200% 100%; animation: n-flow 6s linear infinite, n-dglow 3s ease-in-out infinite }
+/* P6 Ruby: a heartbeat */
+[data-p][data-p="6"]  { animation: n-beat 1.8s ease-in-out infinite }
+/* P7 Amethyst: a purple light sweep */
+[data-p][data-p="7"]  { background-image: linear-gradient(100deg, #b26bff 40%, #f0dcff 50%, #b26bff 60%); background-size: 250% 100%; animation: n-shine 4s ease-in-out infinite }
+/* P8 Obsidian: dark glass with a violet edge of light */
+[data-p][data-p="8"]  { --g: 4px; --c: #8f7dff; background-image: linear-gradient(100deg, #93a0ad 40%, #e2dcff 50%, #93a0ad 60%); background-size: 250% 100%; animation: n-shine 3.6s ease-in-out infinite, n-dglow 3.6s ease-in-out infinite }
+/* P9 Diamond: ice with a fast, bright glint */
+[data-p][data-p="9"]  { --g: 6px; background-image: linear-gradient(100deg, #7ff3ff 42%, #fff 50%, #7ff3ff 58%); background-size: 300% 100%; animation: n-shine 2.4s ease-in-out infinite, n-dglow 2.4s ease-in-out infinite }
+/* P10 Inferno: flames running through the name */
+[data-p][data-p="10"] { --g: 6px; background-image: linear-gradient(90deg, #ff3d00, #ff7a1a, #ffd23f, #ff7a1a, #ff3d00); background-size: 200% 100%; animation: n-flow 1.6s linear infinite, n-dglow 1.2s ease-in-out infinite }
+/* P11 Platinum: bright chrome sweep and a white glow */
+[data-p][data-p="11"] { --g: 6px; background-image: linear-gradient(100deg, #e5e4e2 40%, #fff 50%, #e5e4e2 60%); background-size: 250% 100%; animation: n-shine 3s ease-in-out infinite, n-dglow 3s ease-in-out infinite }
+/* P12 Titanium: brushed metal bands sliding by */
+[data-p][data-p="12"] { --g: 5px; background-image: repeating-linear-gradient(90deg, #9aa6bb 0 6px, #d4dbe6 6px 9px, #6f7a8c 9px 13px); background-size: 52px 100%; animation: n-flow 8s linear infinite, n-dglow 3s ease-in-out infinite }
+/* P13 Jade: two greens rolling like a wave */
+[data-p][data-p="13"] { --g: 6px; background-image: linear-gradient(90deg, #00b37a, #7dffcf, #00b37a, #006b49, #00b37a); background-size: 200% 100%; animation: n-flow 4s linear infinite, n-dglow 2.6s ease-in-out infinite }
+/* P14 Topaz: amber and gold with a sweep */
+[data-p][data-p="14"] { --g: 7px; background-image: linear-gradient(100deg, #ffc35a 0%, #ff9a1a 35%, #fff3c4 50%, #ff9a1a 65%, #ffc35a 100%); background-size: 250% 100%; animation: n-shine 2.6s ease-in-out infinite, n-dglow 2.6s ease-in-out infinite }
+/* P15 Cobalt: electric blue that sparks */
+[data-p][data-p="15"] { background-image: linear-gradient(90deg, #2f6bff, #8fb6ff, #2f6bff); background-size: 200% 100%; animation: n-flow 3s linear infinite, n-zap 3s linear infinite }
+/* P16 Crimson: blood red pulse with a dark sweep */
+[data-p][data-p="16"] { --g: 8px; background-image: linear-gradient(100deg, #e0143c 40%, #ff8fa6 50%, #e0143c 60%); background-size: 250% 100%; animation: n-shine 2.4s ease-in-out infinite, n-dglow 1.6s ease-in-out infinite }
+/* P17 Onyx: black stone with a purple sheen */
+[data-p][data-p="17"] { --g: 7px; --c: #b26bff; background-image: linear-gradient(100deg, #9b9bbd 35%, #e6d2ff 50%, #9b9bbd 65%); background-size: 250% 100%; animation: n-shine 2.2s ease-in-out infinite, n-dglow 2.2s ease-in-out infinite }
+/* P18 Neon: a neon sign, flicker and all */
+[data-p][data-p="18"] { background-image: linear-gradient(#b6ffa4, #39ff14); animation: n-flick 3.5s linear infinite }
+/* P19 Chrome: mirror chrome with two fast glints */
+[data-p][data-p="19"] { --g: 7px; --c: #bfe6ff; background-image: linear-gradient(100deg, #dfe7ee 30%, #fff 36%, #8a97a3 42%, #dfe7ee 50%, #fff 58%, #8a97a3 64%, #dfe7ee 70%); background-size: 300% 100%; animation: n-shine 2s ease-in-out infinite, n-dglow 2s ease-in-out infinite }
+/* P20 Legend: pink, purple and cyan flowing, with a strong glow */
+[data-p][data-p="20"] { --g: 9px; background-image: linear-gradient(90deg, #ff2fd0, #b26bff, #2fe6ff, #b26bff, #ff2fd0); background-size: 200% 100%; animation: n-flow 2.5s linear infinite, n-dglow 1.6s ease-in-out infinite }
+/* Madness Master: every colour, gleaming */
+[data-p][data-p="m"]  { --g: 9px; background-image: linear-gradient(90deg, #ff2f6d, #ff9a1a, #ffe14a, #39ff7a, #2fb8ff, #b26bff, #ff2f6d); background-size: 200% 100%; animation: n-flow 2.4s linear infinite, n-dglow 1.4s ease-in-out infinite }
+@media (prefers-reduced-motion: reduce) { [data-p] { animation: none !important } }

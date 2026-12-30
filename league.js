@@ -267,6 +267,7 @@ function embFx(tier, body) {
   const orbs = lvl >= 5 ? `<g class="e-orbs">${(lvl >= 6 ? [0, 1] : [0]).map(i => `<g class="e-orb e-orb${i}"><circle cx="16" cy="0.8" r="1.5" fill="#fff"/></g>`).join("")}</g>` : "";
   return rips + body + sheen + orbs + embers;
 }
+const embTier = lv => lv.master ? "tm" : !lv.prestige ? "t0" : lv.prestige >= 20 ? "t6" : lv.prestige >= 16 ? "t5" : lv.prestige >= 11 ? "t4" : lv.prestige >= 7 ? "t3" : lv.prestige >= 4 ? "t2" : "t1";
 function emblem(lv, px) {
   const c = lv.rank.colour;
   const s = px || 28;
@@ -300,11 +301,11 @@ function emblem(lv, px) {
   }
   const label = lv.master ? `${lv.rank.name} ${lv.masterLevel}` : lv.prestige ? `Prestige ${lv.prestige} (${lv.rank.name}), level ${lv.level}` : `Level ${lv.level}`;
   // animation tier: the higher the prestige, the more it moves (Panoz 2026-12-30)
-  const tier = lv.master ? "tm" : !lv.prestige ? "t0" : lv.prestige >= 20 ? "t6" : lv.prestige >= 16 ? "t5" : lv.prestige >= 11 ? "t4" : lv.prestige >= 7 ? "t3" : lv.prestige >= 4 ? "t2" : "t1";
+  const tier = embTier(lv);
   return `<svg class="emb ${tier}" style="--c:${c}" width="${s}" height="${s}" viewBox="0 0 32 32" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${embFx(tier, body)}</svg>`;
 }
 const lvText = lv => lv.master ? `Master ${lv.masterLevel}` : (lv.prestige ? `P${lv.prestige} · ` : "") + `Lv ${lv.level}`;
-const nameStyle = p => p.lv.prestige >= 1 ? ` style="color:${p.lv.rank.colour}"` : "";
+const nameStyle = p => p.lv.prestige >= 1 || p.lv.master ? ` data-pt="${embTier(p.lv)}" data-p="${p.lv.master ? "m" : p.lv.prestige}" style="color:${p.lv.rank.colour};--c:${p.lv.rank.colour}"` : "";
 // a driver's big picture (or first letter) with their prestige star as a badge in its corner (Panoz 2026-12-30)
 function mePic(p, lv) {
   const pic = p.avatar_url ? `<img class="pic" src="${esc(p.avatar_url)}" alt="" loading="lazy" onerror="this.remove()">` : "";
@@ -314,7 +315,7 @@ function who(p, opts) {
   const o = opts || {};
   if (p.hidden) return `<span class="who former" title="No longer in the League">${esc(p.name)}</span>`;
   const av = p.avatar_url ? `<img class="pic" src="${esc(p.avatar_url)}" alt="" loading="lazy" onerror="this.remove()">` : esc((p.name[0] || "?").toUpperCase());
-  return `<span class="who">${o.noEmblem ? "" : emblem(p.lv, o.size || 24)}<span class="av" style="background:${colour(p.name)}">${av}</span>` +
+  return `<span class="who">${o.noEmblem ? "" : emblem(p.lv, o.size || 32)}<span class="av" style="background:${colour(p.name)}">${av}</span>` +
     `<button type="button" data-act="profile" data-id="${p.id}"${nameStyle(p)}>${esc(p.name)}</button>${crewTag(p)}</span>`;
 }
 const placeChip = (place, field) => place == null ? `<span class="chip dnf" title="did not finish">DNF</span>` :
@@ -739,7 +740,7 @@ function bracketView(t, v) {
 
 function standingsTable(rows, cols) {
   return `<div class="tw"><table><thead><tr><th>#</th><th>Driver</th>${cols.map(c => `<th class="num">${c[0]}</th>`).join("")}</tr></thead><tbody>` +
-    rows.map((r, i) => `<tr class="${me && r.id === me.id ? "mine" : ""}"><td class="rank">${i + 1}</td><td>${P(r.id) ? who(P(r.id), { size: 20 }) : "?"}</td>${cols.map(c => `<td class="num">${c[1](r)}</td>`).join("")}</tr>`).join("") +
+    rows.map((r, i) => `<tr class="${me && r.id === me.id ? "mine" : ""}"><td class="rank">${i + 1}</td><td>${P(r.id) ? who(P(r.id), { size: 26 }) : "?"}</td>${cols.map(c => `<td class="num">${c[1](r)}</td>`).join("")}</tr>`).join("") +
     `</tbody></table></div>`;
 }
 
@@ -785,7 +786,7 @@ function renderTour() {
   const seeding = isOrg && open && t.format !== "imported";
   const seedList = v.seeds.map((id, i) => {
     const e = entries.find(x => x.player_id === id);
-    return `<li><span class="seed">${i + 1}</span>${P(id) ? who(P(id), { size: 18 }) : "?"}${t.status === "checkin" ? (e && e.checked_in ? ` <span class="ok">checked in</span>` : ` <span class="mini">not checked in</span>`) : ""}` +
+    return `<li><span class="seed">${i + 1}</span>${P(id) ? who(P(id), { size: 24 }) : "?"}${t.status === "checkin" ? (e && e.checked_in ? ` <span class="ok">checked in</span>` : ` <span class="mini">not checked in</span>`) : ""}` +
       (seeding ? ` <span class="seedctl"><button type="button" class="x" data-act="seed-move" data-t="${t.id}" data-id="${id}" data-d="-1" aria-label="Seed higher"${i ? "" : " disabled"}>▲</button>` +
         `<button type="button" class="x" data-act="seed-move" data-t="${t.id}" data-id="${id}" data-d="1" aria-label="Seed lower"${i < v.seeds.length - 1 ? "" : " disabled"}>▼</button>` +
         `<button type="button" class="x" data-act="kick" data-t="${t.id}" data-id="${id}" title="Remove">×</button></span>` : "") + `</li>`;
@@ -828,7 +829,7 @@ function renderTour() {
       // free for all: one race, everyone's finishing place
       const rows = v.places.slice().sort((a, b) => a.place - b.place);
       body = `<div class="tw"><table><thead><tr><th>#</th><th>Driver</th></tr></thead><tbody>` +
-        rows.map(r => `<tr class="${me && r.id === me.id ? "mine" : ""}"><td class="rank">${r.place}</td><td>${P(r.id) ? who(P(r.id), { size: 20 }) : "?"}</td></tr>`).join("") +
+        rows.map(r => `<tr class="${me && r.id === me.id ? "mine" : ""}"><td class="rank">${r.place}</td><td>${P(r.id) ? who(P(r.id), { size: 26 }) : "?"}</td></tr>`).join("") +
         `</tbody></table></div>` + link;
     }
   } else if (v.kind === "bracket") {
@@ -915,7 +916,7 @@ function prestigeRank(n) {
 function prestigeLine(e) {
   const { master, rank, fake } = prestigeRank(e.n);
   return `<div class="feed-row prest"><span class="mini when">${fmtDay(e.at)}<br>${fmtClock(e.at)}</span><div class="what">${emblem(fake, 26)}` +
-    `<span>${who(e.p, { size: 18, noEmblem: true })} ${master ? `became a <b style="color:${rank.colour}">${esc(rank.name)}</b>` : `reached <b style="color:${rank.colour}">Prestige ${e.n} · ${esc(rank.name)}</b>`}</span></div></div>`;
+    `<span>${who(e.p, { size: 24, noEmblem: true })} ${master ? `became a <b style="color:${rank.colour}">${esc(rank.name)}</b>` : `reached <b style="color:${rank.colour}">Prestige ${e.n} · ${esc(rank.name)}</b>`}</span></div></div>`;
 }
 function renderRaces() {
   $("report-casual").hidden = !(me || isOrg);
@@ -1140,7 +1141,7 @@ function raceDetail(r) {
   const by = r.entered_by && [...L.P.values()].find(p => p.user_id === r.entered_by);
   const scores = r.results.some(x => x.score != null), times = r.results.some(x => x.time_ms), cars = r.results.some(x => x.car), teams = r.results.some(x => x.team);
   const rows = r.results.slice().sort((a, b) => a.place - b.place).map(x => `<tr${me && x.player_id === me.id ? ` class="mine"` : ""}>` +
-    `<td>${x.dnf ? `<span class="dnf">DNF</span>` : placeChip(x.place, 0)}</td><td>${P(x.player_id) && !P(x.player_id).hidden ? who(P(x.player_id), { size: 18 }) : esc(nameOf(x.player_id))}</td>` +
+    `<td>${x.dnf ? `<span class="dnf">DNF</span>` : placeChip(x.place, 0)}</td><td>${P(x.player_id) && !P(x.player_id).hidden ? who(P(x.player_id), { size: 24 }) : esc(nameOf(x.player_id))}</td>` +
     (teams ? `<td>${x.team ? `<span class="teamchip ${x.team}">${x.team === "cops" ? "Cops" : "Robbers"}</span>` : ""}</td>` : "") +
     (scores ? `<td class="num">${x.score != null ? x.score : "–"}</td>` : "") +
     (times ? `<td class="num">${x.time_ms ? fmtTime(x.time_ms) : "–"}</td>` : "") +
@@ -1165,7 +1166,7 @@ function renderSeasons() {
   const s = L.seasons.find(x => x.season.id === seasonPick);
   $("season-sub").textContent = `Points from finished tournaments: ${CFG.seasonPoints.join(", ")} for 1st, 2nd, 3rd…, ${CFG.seasonEntry} for everyone else. ${s.season.starts_on ? "Started " + fmtDay(s.season.starts_on) + "." : ""}`;
   $("season-table").innerHTML = `<thead><tr><th>#</th><th>Driver</th><th class="num">Points</th><th class="num">Played</th><th class="num">Won</th><th class="num">Best</th></tr></thead><tbody>` +
-    (s.table.filter(r => !P(r.id).hidden).map((r, i) => `<tr class="${me && r.id === me.id ? "mine" : ""}"><td class="rank">${i + 1}</td><td>${who(P(r.id), { size: 20 })}</td><td class="num pts">${r.pts}</td><td class="num">${r.played}</td><td class="num">${r.wins}</td><td class="num">${ord(r.best)}</td></tr>`).join("") ||
+    (s.table.filter(r => !P(r.id).hidden).map((r, i) => `<tr class="${me && r.id === me.id ? "mine" : ""}"><td class="rank">${i + 1}</td><td>${who(P(r.id), { size: 26 })}</td><td class="num pts">${r.pts}</td><td class="num">${r.played}</td><td class="num">${r.wins}</td><td class="num">${ord(r.best)}</td></tr>`).join("") ||
       `<tr><td colspan="6" class="loading">No finished tournaments this season yet.</td></tr>`) + "</tbody>";
 }
 
@@ -1199,7 +1200,7 @@ function newDriversHtml() {
   if (!made.length) return `<h3 class="h3">New drivers from races</h3><p class="mini">None. Names a race brings in that aren't on the League show up here, to keep or delete.</p>`;
   return `<h3 class="h3">New drivers from races (${made.length})</h3>
     <p class="mini">Made when a race had a name nobody on the League uses. Keep the real ones; delete typos and one-off names (their places in those races go too). If it's someone who's already here under another name, use Merge, or add it to their "Also races as" names.</p>
-    <div class="olist">${made.map(p => `<div class="trow"><span>${who(p, { size: 18 })} <span class="mini">· ${p.source === "game" ? "from the game" : "typed in a report"} · ${fmtDay(p.created_at)} · ${p.races} ${p.races === 1 ? "race" : "races"}</span></span>
+    <div class="olist">${made.map(p => `<div class="trow"><span>${who(p, { size: 24 })} <span class="mini">· ${p.source === "game" ? "from the game" : "typed in a report"} · ${fmtDay(p.created_at)} · ${p.races} ${p.races === 1 ? "race" : "races"}</span></span>
       <span class="acts"><button type="button" class="btn ghost small" data-act="org-keep" data-id="${p.id}">Keep</button>
       <button type="button" class="btn ghost small danger" data-act="org-delete" data-id="${p.id}">Delete</button></span></div>`).join("")}</div>`;
 }
@@ -1369,7 +1370,7 @@ function h2hHtml(p) {
   if (!all.length) return "";
   const shown = h2hAll ? all : all.slice(0, 5);
   return `<div><h4>Head-to-head</h4><div class="tw"><table class="h2h"><thead><tr><th>Against</th><th class="num">Races together</th><th class="num">Won–lost</th><th class="num">1v1 matches</th><th></th></tr></thead><tbody>` +
-    shown.map(h => `<tr${p.rival && p.rival.id === h.id ? ` class="is-rival"` : ""}><td>${who(P(h.id), { size: 18 })}</td><td class="num">${h.races}</td><td class="num">${rec(h.w, h.l)}</td><td class="num">${h.mw + h.ml ? rec(h.mw, h.ml) : "–"}</td><td><button type="button" class="btn ghost small" data-act="rival" data-id="${h.id}" title="Every race against ${esc(nameOf(h.id))}">Races</button></td></tr>`).join("") +
+    shown.map(h => `<tr${p.rival && p.rival.id === h.id ? ` class="is-rival"` : ""}><td>${who(P(h.id), { size: 24 })}</td><td class="num">${h.races}</td><td class="num">${rec(h.w, h.l)}</td><td class="num">${h.mw + h.ml ? rec(h.mw, h.ml) : "–"}</td><td><button type="button" class="btn ghost small" data-act="rival" data-id="${h.id}" title="Every race against ${esc(nameOf(h.id))}">Races</button></td></tr>`).join("") +
     `</tbody></table></div>${all.length > 5 ? `<button type="button" class="btn ghost small" data-act="h2h-all">${h2hAll ? "Show top 5" : `Show all ${all.length}`}</button>` : ""}</div>`;
 }
 
@@ -1431,14 +1432,14 @@ function renderRecords() {
     const rank = n > R.maxPrestige ? CORE.MASTER : CORE.PRESTIGES[n];
     const fake = { prestige: Math.min(n, R.maxPrestige), level: 1, master: n > R.maxPrestige, masterLevel: 1, rank };
     roll.push(`<div class="proll${first ? "" : " empty"}">${emblem(fake, 30)}<span style="color:${rank.colour}">${esc(n > R.maxPrestige ? rank.name : `P${n} ${rank.name}`)}</span>` +
-      `${first ? `<span>${who(first, { size: 18, noEmblem: true })}<small>${fmtDay(when(first))}</small></span>` : `<small class="none">Nobody yet</small>`}</div>`);
+      `${first ? `<span>${who(first, { size: 24, noEmblem: true })}<small>${fmtDay(when(first))}</small></span>` : `<small class="none">Nobody yet</small>`}</div>`);
   }
 
   $("records-body").innerHTML = `
     <div class="card"><h3 class="h3">All-time records</h3><div class="rtiles">${records}</div></div>
     <div class="card"><h3 class="h3">Champions · ${esc(GAMES[curGame].short)}</h3>
       <div class="twocol"><div class="champs">${wall || `<p class="none">No finished ${esc(GAMES[curGame].short)} tournaments yet.</p>`}</div>
-      <div><h4>Trophy cabinet</h4><div class="tw"><table><thead><tr><th>Driver</th><th class="num">1st</th><th class="num">2nd</th><th class="num">3rd</th></tr></thead><tbody>${cupRows.map(([id, c]) => `<tr><td>${who(P(id), { size: 18 })}</td><td class="num pts">${c[0]}</td><td class="num">${c[1]}</td><td class="num">${c[2]}</td></tr>`).join("")}</tbody></table></div></div></div></div>
+      <div><h4>Trophy cabinet</h4><div class="tw"><table><thead><tr><th>Driver</th><th class="num">1st</th><th class="num">2nd</th><th class="num">3rd</th></tr></thead><tbody>${cupRows.map(([id, c]) => `<tr><td>${who(P(id), { size: 24 })}</td><td class="num pts">${c[0]}</td><td class="num">${c[1]}</td><td class="num">${c[2]}</td></tr>`).join("")}</tbody></table></div></div></div></div>
     <div class="card"><h3 class="h3">Season winners</h3><div class="rtiles">${seasons || `<p class="none">No seasons yet.</p>`}</div></div>
     <div class="card"><h3 class="h3">Prestige roll</h3><p class="mini">The first driver to earn enough XP for each prestige.</p><div class="prolls">${roll.join("")}</div></div>`;
 }
@@ -1488,7 +1489,7 @@ function raceGroups(city, mode) {
 function orgDriverRows() {
   const f = orgFind.trim().toLowerCase();
   const match = p => !f || p.name.toLowerCase().includes(f);
-  const row = (p, acts) => `<div class="trow${p.hidden ? " gone" : ""}"><span>${p.hidden ? `<span class="who former">${esc(p.name)}</span>` : who(p, { size: 18 })}` +
+  const row = (p, acts) => `<div class="trow${p.hidden ? " gone" : ""}"><span>${p.hidden ? `<span class="who former">${esc(p.name)}</span>` : who(p, { size: 24 })}` +
     ` <span class="mini">· ${p.races} race${p.races === 1 ? "" : "s"}${p.user_id ? " · signed in" : ""}</span></span><span class="acts">${acts}</span></div>`;
   const live = drivers().filter(match).sort((a, b) => a.name.localeCompare(b.name));
   const gone = [...L.P.values()].filter(p => p.hidden && match(p)).sort((a, b) => a.name.localeCompare(b.name));
