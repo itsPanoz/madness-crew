@@ -479,3 +479,7 @@ img.favmini { height: 22px; width: auto; }
 .emb.tm .e-rip { stroke: var(--mc); animation: e-ripple 1.4s ease-out infinite } .emb.tm .e-em { fill: var(--mc); animation: e-rise 1.8s ease-out infinite }
 .emb.tm .e-orb circle, .emb.tm .e-sp { fill: var(--mc) } .emb.tm .e-orb { animation: e-orbit 2s linear infinite }
 .emb.tm .e-sp { animation: e-tw 1.2s ease-in-out infinite } .emb.tm .e-sheen { animation: e-sweep 1.8s ease-in-out infinite }
+
+/* game tags: the game's desktop icon only (Panoz 2026-12-30) */
+.gtag { background: none !important; padding: 0 !important; margin-right: 6px; line-height: 0; }
+.gtag img { width: 20px; height: 20px; image-rendering: pixelated; border-radius: 3px; vertical-align: -5px; box-shadow: 0 0 0 1px #000; }

@@ -243,6 +243,11 @@ function setStatus(text, err) { $("status").textContent = text; $("status").clas
 
 // ---------------------------------------------------------------- emblems (inline SVG, no images)
 
+// a game's desktop icon as its tag; hover shows the name (Panoz 2026-12-30)
+function gameTag(g) {
+  const G = GAMES[g] ? g : "mm1";
+  return `<span class="gtag g-${G}" title="${esc(GAMES[G].name)}"><img src="img/games/icons/${G}.png" alt="${esc(GAMES[G].short)}" width="20" height="20"></span>`;
+}
 // little twinkling sparkles for the top prestiges and Madness Master
 const EMB_SPARKS = `<g class="e-sparks" fill="#fff">` + [[4, 5, 1], [28, 9, 0.8], [6, 27, 0.7]].map(([x, y, k], i) =>
   `<path class="e-sp e-sp${i}" d="M${x} ${y - 3 * k} L${x + k} ${y - k} L${x + 3 * k} ${y} L${x + k} ${y + k} L${x} ${y + 3 * k} L${x - k} ${y + k} L${x - 3 * k} ${y} L${x - k} ${y - k} Z"/>`).join("") + `</g>`;
@@ -542,7 +547,7 @@ function renderTourList() {
     const n = D.entries.filter(e => e.tournament_id === t.id).length;
     const champ = (v.awarded || (v.raceOnly && !v.casual)) && v.places.find(x => x.place === 1);
     return `<button type="button" class="tcard${openT === t.id ? " open" : ""}" data-act="open-t" data-id="${t.id}">
-      <span class="st ${t.status}">${STATUS[t.status]}</span><b><span class="gtag g-${tourGame(t)}">${esc((GAMES[tourGame(t)] || GAMES.mm1).short)}</span>${esc(t.name)}</b>
+      <span class="st ${t.status}">${STATUS[t.status]}</span><b>${gameTag(tourGame(t))}${esc(t.name)}</b>
       <span class="mini">${esc(CORE.FORMATS[t.format])} · ${n} driver${n === 1 ? "" : "s"}${t.starts_at ? " · " + fmtWhen(t.starts_at) : ""}</span>
       ${champ ? `<span class="mini win">Won by ${esc(nameOf(champ.id))}</span>` : ""}</button>`;
   }).join("") + (more ? `<button type="button" class="tcard more" data-act="old-t"><b>+ ${more} older</b><span class="mini">Show every finished tournament</span></button>` : "") ||
@@ -863,7 +868,7 @@ function raceLine(r, openable) {
   const shown = res.join(" ");   // every driver (Panoz 2026-12-29), not the top 4 and "+N"
   const canConfirm = !r.counted && isOrg;
   const canDelete = store.user && (isOrg || (store.user.id === r.entered_by && !r.confirms.length));
-  const where = `<span class="gtag g-${gameOf(r)}">${esc((GAMES[gameOf(r)] || GAMES.mm1).short)}</span>` + [t ? t.name : "Casual", r.city, r.mode, r.race_name].filter(Boolean).map(esc).join(" · ");
+  const where = `${gameTag(gameOf(r))}` + [t ? t.name : "Casual", r.city, r.mode, r.race_name].filter(Boolean).map(esc).join(" · ");
   const open = openable && openRace === r.id;
   return `<div class="feed-row race${r.counted ? "" : " pending"}${open ? " open" : ""}"><span class="mini when">${fmtDay(r.at)}<br>${fmtClock(r.at)}</span>` +
     `<div class="what"${openable ? ` data-act="race-open" data-id="${r.id}" role="button" tabindex="0" aria-expanded="${open}" title="${open ? "Close" : "See the whole race"}"` : ""}>` +
@@ -1556,7 +1561,7 @@ function renderOrganiser() {
     ? `<p class="mini">Oldest first. <b>Count it</b> verifies the race; <b>Reject</b> deletes it.</p><div class="feed">${waiting.map(r => {
         const by = r.entered_by && [...L.P.values()].find(p => p.user_id === r.entered_by);
         const t = r.tournament_id && D.tournaments.find(x => x.id === r.tournament_id);
-        return `<div class="feed-row"><div class="what"><small><span class="gtag g-${gameOf(r)}">${esc((GAMES[gameOf(r)] || GAMES.mm1).short)}</span>${esc([t ? t.name : "Casual", r.city, r.mode, r.race_name].filter(Boolean).join(" · "))} · ${r.results.length} drivers · ${r.source === "game" ? "sent by the game" : by ? "reported by " + esc(by.name) : "reported"} · ${fmtWhen(r.at)}</small>` +
+        return `<div class="feed-row"><div class="what"><small>${gameTag(gameOf(r))}${esc([t ? t.name : "Casual", r.city, r.mode, r.race_name].filter(Boolean).join(" · "))} · ${r.results.length} drivers · ${r.source === "game" ? "sent by the game" : by ? "reported by " + esc(by.name) : "reported"} · ${fmtWhen(r.at)}</small>` +
           `<div class="res">${r.results.slice().sort((a, b) => a.place - b.place).map(x => `<span>${x.dnf ? "DNF" : x.place + "."} ${x.car ? carImg(x.car, "fcar") : ""}${esc(nameOf(x.player_id))}</span>`).join(" ")}</div></div>` +
           `<div class="ra"><button type="button" class="btn small hot" data-act="confirm" data-id="${r.id}">✓ Count it</button><button type="button" class="btn ghost small danger" data-act="del-race" data-id="${r.id}">✕ Reject</button></div></div>`;
       }).join("")}</div>`
