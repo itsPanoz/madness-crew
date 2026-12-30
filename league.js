@@ -151,7 +151,9 @@ const scoredMode = mode => SCORE_MODES.includes(mode);
 function gameData(D, k) {
   const races = D.races.filter(r => gameOf(r) === k);
   const ids = new Set(races.map(r => r.id));
-  return { ...D, races, race_results: D.race_results.filter(x => ids.has(x.race_id)), race_confirms: D.race_confirms.filter(x => ids.has(x.race_id)) };
+  // each game only counts its own tournaments (Panoz 2026-12-30: MM1 tournaments were showing up in every game's records)
+  const tournaments = D.tournaments.filter(t => tourGame(t) === k);
+  return { ...D, races, tournaments, race_results: D.race_results.filter(x => ids.has(x.race_id)), race_confirms: D.race_confirms.filter(x => ids.has(x.race_id)) };
 }
 function pickGame(k) {
   curGame = GAMES[k] ? k : "mm1";
