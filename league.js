@@ -499,19 +499,22 @@ function tourSort(a, b) {
   const o = { live: 0, checkin: 1, signup: 2, done: 3 };
   return o[a.status] - o[b.status] || (a.status === "done" ? String(b.starts_at).localeCompare(String(a.starts_at)) : String(a.starts_at).localeCompare(String(b.starts_at)));
 }
+// a tournament the organiser marked "Counts as: casual races": it leaves the Tournaments list, and its races show as casual
+const isCasualT = t => !!t && (t.settings || {}).counts === "races";
+const tourOf = r => { const t = r.tournament_id && D.tournaments.find(x => x.id === r.tournament_id); return t && !isCasualT(t) ? t : null; };
 const tourGame = t => (t.settings && t.settings.game) || "mm1";
 function renderTourList() {
   $("new-tournament").hidden = !isOrg;
   // finished ones beyond the latest few fold away (the Challonge history alone is 25)
   // the picked game's tournaments only (Robby 2026-12-13: MM2 / MTM2 Challonge history; settings.game, MM1 if none)
-  const all = D.tournaments.filter(t => tourGame(t) === curGame).sort(tourSort);
+  const all = D.tournaments.filter(t => tourGame(t) === curGame && (!isCasualT(t) || t.id === openT)).sort(tourSort);
   const keep = all.filter(t => t.status !== "done").length + 6;
   const ts = showOldT ? all : all.filter((t, i) => i < keep || t.id === openT);
   const more = all.length - ts.length;
   $("tlist").innerHTML = ts.map(t => {
     const v = L.tours.get(t.id);
     const n = D.entries.filter(e => e.tournament_id === t.id).length;
-    const champ = (v.awarded || v.raceOnly) && v.places.find(x => x.place === 1);
+    const champ = (v.awarded || (v.raceOnly && !v.casual)) && v.places.find(x => x.place === 1);
     return `<button type="button" class="tcard${openT === t.id ? " open" : ""}" data-act="open-t" data-id="${t.id}">
       <span class="st ${t.status}">${STATUS[t.status]}</span><b><span class="gtag g-${tourGame(t)}">${esc((GAMES[tourGame(t)] || GAMES.mm1).short)}</span>${esc(t.name)}</b>
       <span class="mini">${esc(CORE.FORMATS[t.format])} · ${n} driver${n === 1 ? "" : "s"}${t.starts_at ? " · " + fmtWhen(t.starts_at) : ""}</span>
@@ -616,8 +619,21 @@ function bkClass(t, v, m) {
 }
 const reportBtn = (t, m, cls) => canReport(t, m) ? `<button type="button" class="${cls}" data-act="report" data-t="${t.id}" data-key="${esc(m.key)}" data-players="${m.a},${m.b}">Report</button>` : "";
 
+// how wide a name is in the bracket's font
+const bkTextWidth = (() => {
+  let c = null;
+  return text => {
+    if (!c) c = document.createElement("canvas").getContext("2d");
+    c.font = `600 13.5px ${getComputedStyle(document.body).fontFamily}`;
+    return c.measureText(text).width;
+  };
+})();
 function bracketTree(t, v, ms) {
   const byKey = new Map(ms.map(m => [m.key, m]));
+  // boxes as wide as the longest name needs (seed, picture, name, score), so names show in full (Panoz 2026-12-29)
+  // measured in the bracket's own font (bold 13.5px), plus seed number, picture, match code and score, with a little room to spare
+  const longest = Math.max(0, ...(v.seeds || []).map(id => bkTextWidth(String(nameOf(id) || ""))));
+  const W = Math.max(BK.W, Math.min(440, Math.ceil(longest * 1.08 + 22 + 24 + 58 + 44))), PITCH = W + (BK.PITCH - BK.W);
   const hasL = ms.some(m => m.sec === "L");
   let html = "", svg = "", y0 = 0, w = 0;
   for (const [sec, title] of [["W", hasL ? "Winners' bracket" : ""], ["L", "Losers' bracket"]]) {
@@ -628,22 +644,22 @@ function bracketTree(t, v, ms) {
     const top = y0 + (title ? 32 : 0) + BK.HEAD;
     const heads = new Map();
     for (const m of part) {
-      const x = BK.PAD + m.col * BK.PITCH, y = top + L.pos.get(m.key);
+      const x = BK.PAD + m.col * PITCH, y = top + L.pos.get(m.key);
       heads.set(m.col, heads.get(m.col) || m.label);
-      html += `<div class="bk-m${bkClass(t, v, m)}" style="left:${x}px;top:${y - BK.H / 2}px"><span class="bk-id">${esc(m.code)}</span><div class="bk-rows">${bkRows(v, m, byKey)}</div>${reportBtn(t, m, "bk-go")}</div>`;
+      html += `<div class="bk-m${bkClass(t, v, m)}" style="left:${x}px;top:${y - BK.H / 2}px;width:${W}px"><span class="bk-id">${esc(m.code)}</span><div class="bk-rows">${bkRows(v, m, byKey)}</div>${reportBtn(t, m, "bk-go")}</div>`;
       m.src.forEach((s, i) => {
         const c = s && !s[1] && byKey.get(s[0]);
         if (!c || c.sec !== sec || c === m || !L.pos.has(c.key)) return;
-        const x1 = BK.PAD + c.col * BK.PITCH + BK.W, y1 = top + L.pos.get(c.key), y2 = y + (i ? 13 : -13), mx = (x1 + x) / 2;
+        const x1 = BK.PAD + c.col * PITCH + W, y1 = top + L.pos.get(c.key), y2 = y + (i ? 13 : -13), mx = (x1 + x) / 2;
         svg += `<path class="${follow && c.winner === follow ? "hl" : ""}" d="M${x1} ${y1}H${mx}V${y2}H${x}"/>`;
       });
-      w = Math.max(w, x + BK.W + BK.PAD);
+      w = Math.max(w, x + W + BK.PAD);
     }
-    for (const [c, l] of heads) html += `<div class="bk-col" style="left:${BK.PAD + c * BK.PITCH}px;top:${top - BK.HEAD + 4}px">${esc(l)}</div>`;
+    for (const [c, l] of heads) html += `<div class="bk-col" style="left:${BK.PAD + c * PITCH}px;top:${top - BK.HEAD + 4}px">${esc(l)}</div>`;
     y0 = top + L.height + 22;
   }
   const place = ms.filter(m => m.sec === "P");
-  const placeHtml = place.length ? `<h4 class="lbh">Placement matches</h4><div class="bk-place">${place.map(m =>
+  const placeHtml = place.length ? `<h4 class="lbh">Placement matches</h4><div class="bk-place" style="grid-template-columns:repeat(auto-fill, minmax(${W}px, 1fr))">${place.map(m =>
     `<div><div class="bk-col">${esc(m.label)}</div><div class="bk-m${bkClass(t, v, m)}"><span class="bk-id">${esc(m.code)}</span><div class="bk-rows">${bkRows(v, m, byKey)}</div></div></div>`).join("")}</div>` : "";
   return `<div class="bk-stage"><div class="bk-tree${follow ? " has-hl" : ""}" style="width:${w}px;height:${y0}px"><svg width="${w}" height="${y0}" aria-hidden="true">${svg}</svg>${html}</div></div>${placeHtml}`;
 }
@@ -686,7 +702,8 @@ function bracketView(t, v) {
   const fol = follow && P(follow) ? `<div class="bk-follow">Following <b>${esc(nameOf(follow))}</b><button type="button" class="btn ghost small" data-act="profile" data-id="${follow}">Profile</button><button type="button" class="btn ghost small" data-act="unfollow">Stop following</button></div>`
     : seedPick.t ? `<p class="mini">${seedPick.sel ? `Now tap who <b>${esc(nameOf(seedPick.sel))}</b> swaps places with.` : "Tap two drivers to swap their places."}</p>`
     : `<p class="mini">Tap a driver's name to follow their path.${ms.some(m => canReport(t, m)) ? " Matches you can report are lit up." : ""}</p>`;
-  return fol + `<div class="bk-wide">${bracketTree(t, v, ms)}</div><div class="bk-narrow">${bracketCards(t, v, ms)}</div>`;
+  return `<div class="bk-box"><div class="bk-tools"><button type="button" class="btn ghost small" data-act="bk-full" aria-pressed="false">⛶ Full screen</button></div>` + fol +
+    `<div class="bk-wide">${bracketTree(t, v, ms)}</div><div class="bk-narrow">${bracketCards(t, v, ms)}</div></div>`;
 }
 
 function standingsTable(rows, cols) {
@@ -815,7 +832,7 @@ function renderTour() {
 // ---------------------------------------------------------------- races feed
 
 function raceLine(r, openable) {
-  const t = r.tournament_id && D.tournaments.find(x => x.id === r.tournament_id);
+  const t = tourOf(r);
   const res = r.results.map(x => `<span class="${me && x.player_id === me.id ? "mine" : ""}">${x.dnf ? "DNF" : x.place + "."} ${x.car ? carImg(x.car, "fcar") : ""}${esc(nameOf(x.player_id))}${x.score != null ? ` <b class="rscore">${x.score}</b>` : ""}</span>`);
   const shown = res.join(" ");   // every driver (Panoz 2026-12-29), not the top 4 and "+N"
   const canConfirm = !r.counted && isOrg;
@@ -1088,7 +1105,7 @@ const carImg = (car, cls) => aliasPic(car) ? `<img class="${cls || "rcar"}" src=
   : isCustomCar(car) ? `<span class="carchip ${cls || "rcar"}" title="${esc(carName(car))}">${esc(carName(car))}</span>`
   : `<img class="${cls || "rcar"}" src="img/cars/${esc(car)}.png" alt="${esc(carName(car))}" title="${esc(carTitle(car))}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'carchip '+this.className,textContent:this.alt}))">`;
 function raceDetail(r) {
-  const t = r.tournament_id && D.tournaments.find(x => x.id === r.tournament_id);
+  const t = tourOf(r);
   const by = r.entered_by && [...L.P.values()].find(p => p.user_id === r.entered_by);
   const scores = r.results.some(x => x.score != null), times = r.results.some(x => x.time_ms), cars = r.results.some(x => x.car), teams = r.results.some(x => x.team);
   const rows = r.results.slice().sort((a, b) => a.place - b.place).map(x => `<tr${me && x.player_id === me.id ? ` class="mine"` : ""}>` +
@@ -1421,7 +1438,7 @@ const rlPick = { city: null, mode: "Checkpoint" };
 // one line in the change log
 const logChange = what => store.insert("changes", [{ what, who: (me && me.name) || (store.user && store.user.name) || "organiser" }]);
 const raceText = r => r.results.map(x => `${x.dnf ? "DNF" : x.place + "."} ${nameOf(x.player_id)}${x.score != null ? " " + x.score : ""}`).join(", ");
-const raceWhere = r => { const t = r.tournament_id && D.tournaments.find(x => x.id === r.tournament_id); return [t ? t.name : "casual race", r.city, r.mode, r.race_name].filter(Boolean).join(" · ") + " on " + fmtDay(r.at); };
+const raceWhere = r => { const t = tourOf(r); return [t ? t.name : "casual race", r.city, r.mode, r.race_name].filter(Boolean).join(" · ") + " on " + fmtDay(r.at); };
 
 // the report box's race list for a city and mode, as [[heading, [names]]]
 function raceGroups(city, mode) {
@@ -2179,6 +2196,18 @@ document.addEventListener("click", e => {
     }
     case "mine-only": mineOnly = !mineOnly; feedShown = 15; renderRaces(); break;
     case "feed-more": feedShown += 30; renderRaces(); break;
+    case "bk-full": {   // the bracket full screen; phones without full screen get it filling the window
+      const box = b.closest(".bk-box"); if (!box) break;
+      const on = !(document.fullscreenElement === box || box.classList.contains("bk-max"));
+      if (on) {
+        if (box.requestFullscreen) box.requestFullscreen().catch(() => box.classList.add("bk-max")); else box.classList.add("bk-max");
+      } else {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        box.classList.remove("bk-max");
+      }
+      b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "✕ Close full screen" : "⛶ Full screen";
+      break;
+    }
     case "feed-tab": feedTab = id === "prest" ? "prest" : "results"; feedShown = 15; renderRaces(); break;
     case "r-up": { pickI = null; const i = +b.dataset.i; [order[i - 1], order[i]] = [order[i], order[i - 1]]; drawOrder($("r-order").dataset.fixed); break; }
     case "r-down": { pickI = null; const i = +b.dataset.i; [order[i + 1], order[i]] = [order[i], order[i + 1]]; drawOrder($("r-order").dataset.fixed); break; }
@@ -2277,3 +2306,6 @@ $("report-casual").addEventListener("click", () => reportDialog({}));
   let timer = null;
   store.onChange(() => { clearTimeout(timer); timer = setTimeout(refresh, 400); });
 })();
+
+// once the site's fonts have loaded, redraw an open bracket so its boxes are measured in the real font
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try { if (openT) renderAll(); } catch (e) { /* not drawn yet */ } });

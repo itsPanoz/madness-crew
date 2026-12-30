@@ -413,3 +413,11 @@ img.favmini { height: 22px; width: auto; }
 
 /* Organiser > Tournaments: Counts as (Panoz 2026-12-29) */
 .counts-as { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); margin-left: 8px; }
+
+/* bracket: names in full, and full screen (Panoz 2026-12-29) */
+.bk-nm { overflow: visible; text-overflow: clip; }
+.bk-tools { display: flex; justify-content: flex-end; margin-bottom: 6px; }
+.bk-box:fullscreen, .bk-box.bk-max { background: var(--bg, #0b0f2a); overflow: auto; padding: 14px; }
+.bk-box.bk-max { position: fixed; inset: 0; z-index: 1000; }
+.bk-box:fullscreen .bk-wide, .bk-box.bk-max .bk-wide { display: block !important; overflow: visible; }
+.bk-box:fullscreen .bk-narrow, .bk-box.bk-max .bk-narrow { display: none !important; }
