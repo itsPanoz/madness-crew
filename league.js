@@ -131,6 +131,7 @@ let claims = [];      // organisers: who asked to be which driver
 let boardPeriod = "all";
 try { boardPeriod = localStorage.getItem("madness-league-period") || "all"; } catch (e) { /* fine */ }
 let mineOnly = false;
+let feedShown = 15;   // how many races the Latest races list shows (Show more adds 30)
 
 const P = id => L.P.get(id);
 // drivers an organiser removed keep their name in old tournaments and race results (plain text, no
@@ -862,15 +863,17 @@ function renderRaces() {
   $("report-casual").hidden = !(me || isOrg);
   const mb = $("mine-only");
   if (mb) { mb.hidden = !me; mb.setAttribute("aria-pressed", String(!!(me && mineOnly))); }
-  const list = bySent().filter(r => gameOf(r) === curGame).filter(r => !(me && mineOnly) || r.results.some(x => x.player_id === me.id)).slice(0, 15);
+  const all = bySent().filter(r => gameOf(r) === curGame).filter(r => !(me && mineOnly) || r.results.some(x => x.player_id === me.id));
+  const list = all.slice(0, feedShown);
   // prestige-ups since the oldest race shown, in among the races by time
   const oldest = list.length ? sentAt(list[list.length - 1]) : 0;
   // (and the 3 newest of the last 30 days, so a prestige-up doesn't drop off the feed at once)
   const ev = prestigeEvents().filter(e => !(me && mineOnly) || e.p.id === me.id).filter((e, i) => e.at >= oldest || (i < 3 && e.at > Date.now() - 30 * 864e5));
   const rows = list.map(r => ({ t: sentAt(r), html: raceLine(r, true) + (openRace === r.id ? raceDetail(r) : "") }))
     .concat(ev.map(e => ({ t: e.at, html: prestigeLine(e) }))).sort((a, b) => b.t - a.t);
-  $("race-feed").innerHTML = rows.map(x => x.html).join("") ||
-    `<div class="feed-row"><span class="none">No races yet.</span></div>`;
+  $("race-feed").innerHTML = (rows.map(x => x.html).join("") ||
+    `<div class="feed-row"><span class="none">No races yet.</span></div>`) +
+    (all.length > feedShown ? `<div class="feed-row"><button type="button" class="btn ghost small" data-act="feed-more">Show more (${all.length - feedShown} older)</button></div>` : "");
 }
 // a "Prestige up!" card the first time you open the site after going up (or after prestige became automatic)
 let prestigeShownFor = null;
@@ -1398,7 +1401,7 @@ function renderRanks() {
 
 // tabs: Drivers (add, rename, merge, remove, bring back, claims), Races (enter, edit, delete), Tournaments
 // (new, edit, delete, seasons), Race list (what the report box offers), Changes (everything organisers did)
-let orgTab = "drivers", orgFind = "", raceFilter = "", racesShown = 30;
+let orgTab = "drivers", orgFind = "", raceFilter = "", racesShown = 30, raceGame = null, raceQuery = "";
 const rlPick = { city: null, mode: "Checkpoint" };
 
 // one line in the change log
@@ -1449,10 +1452,15 @@ function renderOrganiser() {
         <button type="button" class="btn ghost small" data-act="claim-no" data-id="${c.player_id}">Reject</button></div></div>`).join("")}</div>`
         : `<p class="mini">Nobody is waiting. When someone signs in and claims an existing driver (like their Challonge name), it shows up here.</p>`}`;
   } else if (orgTab === "races") {
-    const list = bySent().filter(r => !raceFilter || r.results.some(x => x.player_id === raceFilter));
+    const rg = raceGame === null ? curGame : raceGame;   // starts on the game picked at the top; "" = every game
+    const q = raceQuery.trim().toLowerCase();
+    const list = bySent().filter(r => !rg || gameOf(r) === rg).filter(r => !raceFilter || r.results.some(x => x.player_id === raceFilter))
+      .filter(r => !q || [r.city, r.mode, r.race_name, r.note, r.tournament_id && (D.tournaments.find(t => t.id === r.tournament_id) || {}).name].some(v => v && String(v).toLowerCase().includes(q)));
     body = `<div class="row"><button type="button" class="btn" data-act="report">Enter a casual race</button><button type="button" class="btn ghost" data-act="upload">Upload race files</button>
-      <label>Races with <select id="org-rfilter"><option value="">everyone</option>${drivers().sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${p.id}"${p.id === raceFilter ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label></div>
-      <p class="mini">✎ opens a race already filled in. Challonge races can't be edited, since their brackets came from Challonge.</p>
+      <label>Races with <select id="org-rfilter"><option value="">everyone</option>${drivers().sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${p.id}"${p.id === raceFilter ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+      <label>Game <select id="org-rgame"><option value=""${rg ? "" : " selected"}>every game</option>${GKEYS.map(k => `<option value="${k}"${k === rg ? " selected" : ""}>${esc(GAMES[k].short)}</option>`).join("")}</select></label>
+      <label>Search <input id="org-rtext" value="${esc(raceQuery)}" placeholder="track, mode, tournament…" autocomplete="off"></label></div>
+      <p class="mini">${list.length} race${list.length === 1 ? "" : "s"}. ✎ opens a race already filled in, Challonge ones too.</p>
       <div class="feed">${list.slice(0, racesShown).map(raceLine).join("") || `<div class="feed-row"><span class="none">No races.</span></div>`}</div>
       ${list.length > racesShown ? `<button type="button" class="btn ghost small" data-act="org-more-races">Show more (${list.length - racesShown} older)</button>` : ""}`;
   } else if (orgTab === "tournaments") {
@@ -2154,7 +2162,8 @@ document.addEventListener("click", e => {
       order[pickI].car = "custom:" + name; pickI = null; drawOrder($("r-order").dataset.fixed);
       break;
     }
-    case "mine-only": mineOnly = !mineOnly; renderRaces(); break;
+    case "mine-only": mineOnly = !mineOnly; feedShown = 15; renderRaces(); break;
+    case "feed-more": feedShown += 30; renderRaces(); break;
     case "r-up": { pickI = null; const i = +b.dataset.i; [order[i - 1], order[i]] = [order[i], order[i - 1]]; drawOrder($("r-order").dataset.fixed); break; }
     case "r-down": { pickI = null; const i = +b.dataset.i; [order[i + 1], order[i]] = [order[i], order[i + 1]]; drawOrder($("r-order").dataset.fixed); break; }
     case "r-team": { const o = order[+b.dataset.i]; if (o) { o.team = o.team === "cops" ? "robbers" : "cops"; drawOrder($("r-order").dataset.fixed); } break; }
@@ -2166,6 +2175,12 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => {
   if (e.target.classList && e.target.classList.contains("r-score")) { order[+e.target.dataset.i].score = e.target.value; drawTeamSum(); }
+  // Organiser > Races > Search: redraw the list, then put the cursor back in the box
+  if (e.target.id === "org-rtext") {
+    raceQuery = e.target.value; racesShown = 30; renderOrganiser();
+    const box = $("org-rtext"); if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+    return;
+  }
   // typing in Organiser > Drivers > Find only redraws the list, so the box keeps focus
   // typing a stock car number only redraws the matching paints, so the box keeps focus
   if (e.target.id === "r-stocknum") { const o = pickI != null && order[pickI]; $("r-stockhits").innerHTML = stockPaints(e.target.value, o && o.car); }
@@ -2179,6 +2194,7 @@ document.addEventListener("change", e => {
   if (e.target.id === "h2h-a") { h2hA = e.target.value; if (h2hB === h2hA) h2hB = null; renderH2H(); return; }
   if (e.target.id === "h2h-b") { h2hB = e.target.value; renderH2H(); return; }
   if (e.target.id === "org-rfilter") { raceFilter = e.target.value; racesShown = 30; renderOrganiser(); return; }
+  if (e.target.id === "org-rgame") { raceGame = e.target.value; racesShown = 30; renderOrganiser(); return; }
   if (e.target.id === "rl-city" || e.target.id === "rl-mode") { rlPick.city = $("rl-city").value; rlPick.mode = $("rl-mode").value; renderOrganiser(); return; }
   if (e.target.id === "demo-as" || e.target.id === "demo-org") {
     const who = $("demo-as").value;
@@ -2213,7 +2229,7 @@ const onGamePick = e => {
   const b = e.target.closest("button[data-game]");
   if (!b || b.dataset.game === curGame) return;
   pickGame(b.dataset.game);
-  h2hA = h2hB = null;
+  h2hA = h2hB = null; feedShown = 15; racesShown = 30;
   renderAll();
 };
 $("game-seg").addEventListener("click", onGamePick);
