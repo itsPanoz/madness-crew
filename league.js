@@ -500,6 +500,19 @@ function avgFinish(p) {
   const f = statOf(p, "race").recent.filter(r => r.place != null);
   return f.length ? (f.reduce((a, r) => a + r.place, 0) / f.length).toFixed(2) : "–";
 }
+// C&R points (Panoz 2026-12-30): average points per game with a score entered, best score, times top scorer on their team
+function cnrPoints(p) {
+  let sum = 0, n = 0, best = null, mvp = 0;
+  for (const x of statOf(p, "cnr").recent) {
+    const r = x.race, me = r.results.find(y => y.player_id === p.id);
+    if (!me || me.score == null) continue;
+    const v = +me.score || 0; sum += v; n++;
+    if (!best || v > best.score) best = { score: v, at: r.at };
+    const mates = me.team ? r.results.filter(y => y.team === me.team) : [];
+    if (mates.length > 1 && mates.every(y => (+y.score || 0) <= v)) mvp++;
+  }
+  return { avg: n ? Math.round(sum / n) : null, n, best, mvp };
+}
 function statSheet(p, s) {
   const rs = statOf(p, "race").recent, best = s.bestStreak ? s.bestStreak.n : 0, now = curStreak(s);
   const tracks = {};
@@ -509,6 +522,14 @@ function statSheet(p, s) {
   const dnf = s.recent.length ? Math.round((100 * s.recent.filter(r => r.place == null).length) / s.recent.length) + "%" : "–";
   const field = rs.length ? (Math.round((rs.reduce((a, r) => a + (r.field || 0), 0) / rs.length) * 10) / 10) : "–";
   const box = (v, l) => `<div class="sx"><b>${v}</b><span>${l}</span></div>`;
+  if (ladderKind === "cnr") {
+    const c = cnrPoints(p);
+    return `<tr class="sheet"><td colspan="10"><div class="sheet-in">` +
+      box(s.races ? peakOf(s) : "–", "peak rating") + box(c.avg == null ? "–" : c.avg.toLocaleString(), "avg points") +
+      box(c.best ? c.best.score.toLocaleString() : "–", "best score ever" + (c.best ? " · " + fmtDay(c.best.at) : "")) + box(c.mvp, "times team MVP (top scorer)") +
+      box(now >= 2 ? "🔥 " + now : now, "current win streak") + box(best, "best win streak") + box(c.n, "games with scores") + box(wlText(s), "won–lost") +
+      `</div></td></tr>`;
+  }
   return `<tr class="sheet"><td colspan="10"><div class="sheet-in">` +
     box(s.races ? peakOf(s) : "–", "peak rating") + box(avgFinish(p), "avg finish (racing)") + box(now >= 2 ? "🔥 " + now : now, "current win streak") + box(best, "best win streak") +
     box(dnf, "DNF rate") + box(bestT ? esc(bestT.c) : "–", "best track" + (bestT ? ` · avg ${bestT.avg.toFixed(1)}` : "")) +
@@ -558,16 +579,17 @@ function renderLadder() {
   const trendOf = s => { const h = s.history; if (h.length < 2) return "";
     const d = h[h.length - 1].rating - h[Math.max(0, h.length - 6)].rating;
     return `<small class="ltr${d > 0 ? " up" : d < 0 ? " dn" : ""}" title="rating change over the last 5">${d > 0 ? "▲ " + d : d < 0 ? "▼ " + -d : "–"}</small>`; };
+  const avgPts = p => { const c = cnrPoints(p); return c.avg == null ? `<span class="ldim">–</span>` : c.avg.toLocaleString(); };
   const fireOf = s => { const n = curStreak(s); return n >= 2 ? `<b class="lhot" title="${n} wins in a row">🔥 ${n}</b>` : `<span class="ldim">–</span>`; };
   const row = (p, i) => {
     const s = S(p), open = ladderOpen === p.id;
     return `<tr class="lrow${isCrew(p) ? " crew" : ""}${me && p.id === me.id ? " mine" : ""}${open ? " open" : ""}" data-lrow="${p.id}" title="Click for ${esc(p.name)}'s stat sheet"><td class="rank">${i == null ? "–" : i + 1}</td><td>${who(p)}</td>` +
       `<td class="num pts">${s.races ? s.ratingValue : "–"}${s.races ? trendOf(s) : ""}</td><td class="num">${s.wins}</td><td class="num">${s.races}</td>` +
-      `<td class="num">${pct(s.wins, s.races)}</td><td class="num">${pct(s.podiums, s.races)}</td><td class="num">${fireOf(s)}</td><td class="num wl">${wlText(s)}</td>` +
+      `<td class="num">${pct(s.wins, s.races)}</td><td class="num">${k === "cnr" ? avgPts(p) : pct(s.podiums, s.races)}</td><td class="num">${fireOf(s)}</td><td class="num wl">${wlText(s)}</td>` +
       `<td><span class="form">${formOf(s)}</span></td></tr>` + (open ? statSheet(p, s) : "");
   };
   let h = `<thead><tr><th>#</th><th>Driver</th><th class="num">Rating</th><th class="num">Wins</th><th class="num">${word === "games" ? "Games" : "Races"}</th>` +
-    `<th class="num">Win %</th><th class="num">Podium</th><th class="num" title="Wins in a row right now">Streak</th>` +
+    `<th class="num">Win %</th>${k === "cnr" ? `<th class="num" title="Average points per game (games with a score entered)">Avg points</th>` : `<th class="num">Podium</th>`}<th class="num" title="Wins in a row right now">Streak</th>` +
     `<th class="num" title="Won–lost against other drivers: one win for each driver you finish ahead of, one loss for each who finishes ahead of you">W–L</th><th>Last 5</th></tr></thead><tbody>`;
   h += ranked.map((p, i) => row(p, i)).join("");
   if (rest.length) h += `<tr class="divider"><td colspan="10">${ladderSort === "rating" ? `Fewer than ${min} ${word}` : `No ${word} yet`}</td></tr>` + rest.map(p => row(p, null)).join("");
