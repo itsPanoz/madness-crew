@@ -549,3 +549,18 @@ img.favmini { height: 22px; width: auto; }
 }
 .wall-champ b { overflow-wrap: normal; white-space: nowrap; }
 .wall-row .nw { white-space: nowrap; }
+
+/* all-time records: top 3 for every record (Panoz 2026-12-30) */
+.recC { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.rc-card { display: grid; gap: 8px; align-content: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
+.rc-k { font: 700 13px var(--display); letter-spacing: .07em; text-transform: uppercase; color: var(--dim); }
+.rc-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: center; opacity: .85; }
+.rc-row.first { opacity: 1; } .rc-row > b { font: 800 18px var(--display); color: var(--fg); font-variant-numeric: tabular-nums; } .rc-row.first > b { font-size: 26px; color: var(--yellow); }
+.rc-m { width: 20px; height: 20px; border-radius: 50%; color: #111; font: 800 12px var(--display); display: grid; place-items: center; }
+.rc-card > small { color: var(--dim); font-size: 12.5px; }
+.rc-row .who { min-width: 0; overflow: hidden; } .rc-row .who button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-row .who { flex-wrap: nowrap; } .rc-row .crewbadge { flex: none; } .rc-row .who button { flex: 0 1 auto; min-width: 0; }
+.rc-row .crewbadge { display: none; }
+@media (max-width: 480px) { .recC { grid-template-columns: 1fr; } .rc-row .who > .emb { width: 30px; height: 30px; } .rc-row.first > b { font-size: 22px; } }
+@media (max-width: 480px) { .rc-row .who > .av { display: none; } }
+@media (max-width: 480px) { .rc-row { gap: 6px; } .rc-row .who .emb { margin-right: 0; } .rc-card { padding: 12px 10px; } }
