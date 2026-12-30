@@ -216,8 +216,27 @@ const crewTag = name => isCrew(name) ? ` <img class="crewbadge" src="img/logo.pn
 
 let table = [];
 let crewOnly = false;
+// the newest world record, big, with the game's city or track on a street sign (Panoz 2026-12-30)
+const SIGN = { mm1: "Chicago", mm2: "San Francisco + London", mtm1: "Tacoma Dome", mtm2: "Voodoo Island" };
+function renderBanner() {
+  const wr = boards.concat(fullBoards).flatMap(b => b.runs.filter(r => r.place === 1 && r.date).map(r => ({ ...r, b })))
+    .sort((a, c) => c.date.localeCompare(a.date))[0];
+  $("latest-hero").innerHTML = wr
+    ? `<div><span class="stamp">NEW WR</span><span id="city-sign">${esc(SIGN[gameKey] || "")}</span><h3>${esc(wr.b.level.name)}</h3>` +
+      `<p>${esc(wr.b.catName)} · ${T(wr.time)} · ${esc(wr.date)}</p><div class="pd">${av(wr.name.split(" & ")[0])}${nameBtn(wr.name)}${crewTag(wr.name)}</div></div>` +
+      `<img class="wr-logo" src="img/games/${gameKey}.png" alt="${esc(GAMES[gameKey].name)}">`
+    : `<div><span class="stamp">WR</span><h3>No world records yet</h3></div>`;
+}
+// the top 3 on a podium above the table
+function renderPodium(rows) {
+  const top = rows.slice(0, 3);
+  $("podium").innerHTML = top.length < 3 ? "" : [1, 0, 2].map(i => { const s = top[i];
+    return `<div class="pod pod${i + 1}">${av(s.name)}<span class="pod-name">${nameBtn(s.name)}${crewTag(s.name)}</span>` +
+      `<span class="pod-meta">${s.pts} pts · ${s.cups[1]} WR${s.cups[1] === 1 ? "" : "s"}</span><div class="pod-step">${table.indexOf(s) + 1}</div></div>`; }).join("");
+}
 function renderStandings() {
   const rows = crewOnly ? table.filter(s => isCrew(s.name)) : table;
+  renderPodium(rows);
   let h = `<thead><tr><th>#</th><th>Runner</th><th class="num">Points</th><th>Trophies</th><th class="num">Boards</th></tr></thead><tbody>`;
   if (!rows.length) h += `<tr><td colspan="5" class="loading">${crewOnly ? "Nobody from the crew list is on a board yet. Add names in crew.js." : "No runs."}</td></tr>`;
   for (const s of rows) {
@@ -375,13 +394,13 @@ async function loadGame(key) {
   gameKey = key; GAME = G.id; CACHE_KEY = G.cache;
   try { localStorage.setItem("madness-crew-game", key); } catch (e) { /* fine */ }
   for (const b of $("game-tabs").children) b.setAttribute("aria-pressed", String(b.dataset.game === key));
-  $("site-sub").textContent = G.sub;
+  document.body.dataset.look = key; // the League look for this game (look.css)
   $("sr-link").href = "https://www.speedrun.com/" + G.web;
   $("status").classList.remove("err");
   $("status").textContent = `Loading the ${G.name} boards from speedrun.com…`;
   resetGame();
   for (const id of ["standings-table", "grid"]) $(id).innerHTML = `<tbody><tr><td class="loading">Loading…</td></tr></tbody>`;
-  for (const id of ["card", "feed", "fg", "cat-tabs"]) $(id).innerHTML = "";
+  for (const id of ["card", "feed", "fg", "cat-tabs", "podium", "latest-hero"]) $(id).innerHTML = "";
   let got;
   try { got = await loadRaw(); }
   catch (e) {
@@ -400,6 +419,7 @@ async function loadGame(key) {
     $("status").textContent += " · crew.js has a typo (check every name has \"quotes\" and a comma), so no crew is shown";
     $("status").classList.add("err");
   }
+  renderBanner();
   renderStandings();
   catTabs();
   renderGrid();
@@ -415,7 +435,8 @@ function start() {
   if (CREW.name) { $("site-name").textContent = CREW.name; document.title = CREW.name; }
   $("points-rule").textContent = "Points on every board: " + POINTS.join(", ") + " for 1st, 2nd, 3rd and so on. Full-game boards count extra (see Full game). Co-op runs don't score. Each game has its own standings.";
   crewLoaded = CREW.load ? CREW.load() : Promise.resolve(null);
-  $("game-tabs").innerHTML = GAME_KEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="false" title="${esc(GAMES[k].name)}">${GAMES[k].short}</button>`).join("");
+  // the games' logos are the tabs (Panoz 2026-12-30)
+  $("game-tabs").innerHTML = GAME_KEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="false" title="${esc(GAMES[k].name)}"><img src="img/games/${k}.png" alt="${esc(GAMES[k].short)}"></button>`).join("");
   $("game-tabs").addEventListener("click", e => {
     const b = e.target.closest("button[data-game]");
     if (!b || b.dataset.game === gameKey) return;

@@ -590,3 +590,32 @@ img.favmini { height: 22px; width: auto; }
 /* badge hover: the prestige (Panoz 2026-12-30) */
 .emb-tip { position: absolute; z-index: 50; pointer-events: none; padding: 5px 9px; border-radius: 6px; background: #0b0f1c; color: #fff; font: 700 13px var(--display); letter-spacing: .03em; border: 1px solid var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent); white-space: nowrap; }
 svg.emb { cursor: help; }
+
+/* ===== Speedruns page (index.html) in the League looks (Panoz 2026-12-30) ===== */
+#game-tabs.game-tabs { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 14px 0 6px; background: none; border: 0; }
+#game-tabs.game-tabs button { background: none; border: 0; padding: 6px 10px; border-radius: 8px; cursor: pointer; opacity: .4; filter: grayscale(.6); transition: opacity .15s, filter .15s; line-height: 0; box-shadow: none; }
+#game-tabs.game-tabs button:hover, #game-tabs.game-tabs button:focus-visible { opacity: .85; filter: none; }
+#game-tabs.game-tabs button[aria-pressed="true"] { opacity: 1; filter: none; background: #ffffff12; box-shadow: 0 0 0 3px #f5d90a, 0 0 18px #f5d90a55; }
+#game-tabs.game-tabs img { height: 58px; width: auto; display: block; }
+@media (max-width: 640px) { #game-tabs.game-tabs { gap: 6px; } #game-tabs.game-tabs img { height: 36px; } #game-tabs.game-tabs button { padding: 4px 5px; } }
+#wr-banner #latest-hero h3 { margin-top: 14px; }
+#wr-banner .wr-logo { justify-self: center; width: 100%; max-width: 340px; filter: drop-shadow(6px 8px 0 rgba(0,0,0,.45)); }
+#wr-banner .pd button { all: unset; cursor: pointer; font-size: 20px; font-weight: 900; }
+#wr-banner .pd .av { width: 40px; height: 40px; }
+#podium { display: flex; justify-content: center; align-items: flex-end; gap: 14px; margin: 10px 0 18px; }
+#podium:empty { display: none; }
+#podium .pod { display: grid; justify-items: center; gap: 6px; width: 170px; text-align: center; }
+#podium .pod > .av { width: 60px; height: 60px; font-size: 26px; border-radius: 10px; }
+#podium .pod-name { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+#podium .pod-name button { all: unset; cursor: pointer; font-weight: 900; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#podium .pod-meta { color: var(--dim); font-weight: 800; font-size: 13px; }
+#podium .pod-step { width: 100%; border-radius: 6px 6px 0 0; display: grid; place-items: center; font: 900 40px var(--display); color: #141414; }
+#podium .pod1 .pod-step { height: 150px; background: linear-gradient(#ecd628, #ecd62866); }
+#podium .pod2 .pod-step { height: 120px; background: linear-gradient(#c9d1d6, #c9d1d666); }
+#podium .pod3 .pod-step { height: 100px; background: linear-gradient(#c47a3a, #c47a3a66); }
+@media (max-width: 640px) { #podium { gap: 6px; } #podium .pod { width: 31%; } #podium .pod > .av { width: 44px; height: 44px; font-size: 20px; } #podium .pod-step { font-size: 28px; } #podium .pod1 .pod-step { height: 100px; } #podium .pod2 .pod-step { height: 80px; } #podium .pod3 .pod-step { height: 64px; } }
+@media (max-width: 640px) {
+  #game-tabs.game-tabs { flex-wrap: nowrap; } #game-tabs.game-tabs img { height: 30px; }
+  #wr-banner .wr-logo { max-width: 200px; }
+  #podium .pod { width: 31%; min-width: 0; } #podium .pod-name { min-width: 0; } #podium .pod-name .crewbadge { display: none; } #podium .pod-name button { font-size: 14px; }
+}

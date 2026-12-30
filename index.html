@@ -7,18 +7,21 @@
 <meta name="description" content="Midtown Madness speedrun standings, every race's PBs and the latest verified runs, live from speedrun.com.">
 <link rel="icon" href="img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800;1,900&family=Barlow:wght@400;500;600&family=Permanent+Marker&family=Nunito:wght@700;800;900&family=Bungee&display=swap">
 <script>
   // load style.css, crew.js and app.js fresh at least every 10 minutes, so a change on GitHub
   // reaches everyone without a hard refresh (browsers otherwise keep their old copies)
   window.FRESH = Math.floor(Date.now() / 600000);
   document.write('<link rel="stylesheet" href="style.css?t=' + window.FRESH + '">');
+  // the League's per-game looks (Panoz 2026-12-30): the page wears the picked game's look, like the League does
+  document.write('<link rel="stylesheet" href="league.css?t=' + window.FRESH + '">');
+  document.write('<link rel="stylesheet" href="look.css?t=' + window.FRESH + '">');
 </script>
 </head>
-<body>
+<body data-look="mm1">
 <header class="site-head">
   <div class="wrap head-row">
-    <a class="brand" href="#top"><img src="img/logo.png" alt="Madness Crew logo"><span><b id="site-name">Madness Crew</b><small id="site-sub">Midtown Madness speedruns · Chicago · 32 races</small></span></a>
+    <a class="brand" href="#top"><img src="img/logo.png" alt="Madness Crew logo"><span><b id="site-name">Madness Crew</b><small id="site-sub">Speedruns · world records · every race</small></span></a>
     <nav aria-label="Sections"><a href="league.html" class="other">League</a><a href="driver.html" class="other">Drivers</a><a href="#standings">Standings</a><a href="#races">Races</a><a href="#player">Players</a><a href="#fullgame">Full game</a><a href="#latest">Latest</a></nav>
   </div>
 </header>
@@ -26,6 +29,8 @@
 <main class="wrap" id="top">
   <div class="seg game-tabs" id="game-tabs" role="group" aria-label="Which game"></div>
   <p class="status" id="status" role="status">Loading the boards from speedrun.com…</p>
+
+  <section id="wr-banner" aria-label="Newest world record"><div id="latest-hero"></div></section>
 
   <section id="standings">
     <div class="sec-head">
@@ -36,6 +41,7 @@
         <button type="button" id="show-crew" aria-pressed="false">Crew only</button>
       </div>
     </div>
+    <div class="podium" id="podium"></div>
     <div class="tw"><table id="standings-table"><tbody><tr><td class="loading">Loading…</td></tr></tbody></table></div>
   </section>
 
