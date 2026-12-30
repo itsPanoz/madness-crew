@@ -101,6 +101,7 @@ let L = null;      // worked out by league-core
 let me = null;     // my player row (from L.P), if signed in and linked
 let isOrg = false;
 let ladderSort = "rating";
+let ladderOpen = null; // the driver whose stat sheet is open on the ladder
 // Racing and Cops & Robbers are rated apart (Robin 2026-10-22): the ladder's switch, the records' switch.
 // Level and XP stay one number for everything (they come from L, every game).
 let ladderKind = "race", recKind = "race";
@@ -492,6 +493,28 @@ function favouriteCar(p, g = curGame) {
   return { car, count };
 }
 
+// ladder stats (Panoz 2026-12-30)
+const curStreak = s => { let n = 0; for (const r of s.recent) { if (r.place === 1) n++; else break; } return n; };
+// average finishing place, racing only (C&R / Rumbles games don't have a finishing order that means the same)
+function avgFinish(p) {
+  const f = statOf(p, "race").recent.filter(r => r.place != null);
+  return f.length ? (f.reduce((a, r) => a + r.place, 0) / f.length).toFixed(2) : "–";
+}
+function statSheet(p, s) {
+  const rs = statOf(p, "race").recent, best = s.bestStreak ? s.bestStreak.n : 0, now = curStreak(s);
+  const tracks = {};
+  for (const r of rs) { if (!r.race.city || r.place == null) continue; const t = tracks[r.race.city] || (tracks[r.race.city] = { n: 0, sum: 0 }); t.n++; t.sum += r.place; }
+  const tl = Object.entries(tracks).filter(([, t]) => t.n >= 2).map(([c, t]) => ({ c, avg: t.sum / t.n })).sort((a, b) => a.avg - b.avg);
+  const bestT = tl[0], worstT = tl.length > 1 ? tl[tl.length - 1] : null;
+  const dnf = s.recent.length ? Math.round((100 * s.recent.filter(r => r.place == null).length) / s.recent.length) + "%" : "–";
+  const field = rs.length ? (Math.round((rs.reduce((a, r) => a + (r.field || 0), 0) / rs.length) * 10) / 10) : "–";
+  const box = (v, l) => `<div class="sx"><b>${v}</b><span>${l}</span></div>`;
+  return `<tr class="sheet"><td colspan="10"><div class="sheet-in">` +
+    box(s.races ? peakOf(s) : "–", "peak rating") + box(avgFinish(p), "avg finish (racing)") + box(now >= 2 ? "🔥 " + now : now, "current win streak") + box(best, "best win streak") +
+    box(dnf, "DNF rate") + box(bestT ? esc(bestT.c) : "–", "best track" + (bestT ? ` · avg ${bestT.avg.toFixed(1)}` : "")) +
+    box(worstT ? esc(worstT.c) : "–", "toughest track" + (worstT ? ` · avg ${worstT.avg.toFixed(1)}` : "")) + box(field, "avg drivers per race") +
+    `</div></td></tr>`;
+}
 function renderLadder() {
   const min = CFG.ladderMinRaces || 3;
   // the game logos by Find a driver: the same picker as the ladder's MM1 / MM2 / MTM1 / MTM2 buttons
@@ -526,17 +549,29 @@ function renderLadder() {
     : ladderSort === "level" ? `Everyone by total XP, prestige included (one level for every game${hasCnR() ? `, racing and ${splitLabel()}` : ""}).` : `Most wins in ${which}.`);
   for (const b of document.querySelectorAll("[data-sort]")) b.setAttribute("aria-pressed", String(b.dataset.sort === ladderSort));
   for (const b of document.querySelectorAll("[data-kind]")) b.setAttribute("aria-pressed", String(b.dataset.kind === ladderKind));
+  // the ladder (Panoz 2026-12-30, option E1): rating with its move over the last 5, wins, average finish (racing only),
+  // win %, podium %, a 🔥 win streak, won–lost and the last 5; a click on a row opens that driver's stat sheet
+  const MEDAL = { 1: "#ecd628", 2: "#c9d1d6", 3: "#c47a3a" };
+  const pct = (a, b) => b ? Math.round((100 * a) / b) + "%" : "–";
+  const formOf = s => s.recent.slice(0, 5).map(r => r.place == null ? `<i class="lf dnf" title="did not finish">DNF</i>` :
+    `<i class="lf"${MEDAL[r.place] ? ` style="background:${MEDAL[r.place]};color:#141414"` : ""} title="${ord(r.place)} of ${r.field}">${r.place}</i>`).join("");
+  const trendOf = s => { const h = s.history; if (h.length < 2) return "";
+    const d = h[h.length - 1].rating - h[Math.max(0, h.length - 6)].rating;
+    return `<small class="ltr${d > 0 ? " up" : d < 0 ? " dn" : ""}" title="rating change over the last 5">${d > 0 ? "▲ " + d : d < 0 ? "▼ " + -d : "–"}</small>`; };
+  const fireOf = s => { const n = curStreak(s); return n >= 2 ? `<b class="lhot" title="${n} wins in a row">🔥 ${n}</b>` : `<span class="ldim">–</span>`; };
   const row = (p, i) => {
-    const s = S(p);
-    const form = s.recent.slice(0, 5).map(r => placeChip(r.place, r.field)).join("");
-    return `<tr class="${isCrew(p) ? "crew" : ""}${me && p.id === me.id ? " mine" : ""}"><td class="rank">${i == null ? "–" : i + 1}</td><td>${who(p)}</td>` +
-      `<td class="num pts">${s.races ? s.ratingValue : "–"}</td><td class="lv">${esc(lvText(p.lv))}</td><td class="num">${s.races}</td><td class="num">${s.wins}</td><td class="num wl">${wlText(s)}</td>` +
-      `<td class="num">${s.races ? Math.round((100 * s.podiums) / s.races) + "%" : "–"}</td><td><span class="form">${form}</span></td></tr>`;
+    const s = S(p), open = ladderOpen === p.id;
+    return `<tr class="lrow${isCrew(p) ? " crew" : ""}${me && p.id === me.id ? " mine" : ""}${open ? " open" : ""}" data-lrow="${p.id}" title="Click for ${esc(p.name)}'s stat sheet"><td class="rank">${i == null ? "–" : i + 1}</td><td>${who(p)}</td>` +
+      `<td class="num pts">${s.races ? s.ratingValue : "–"}${s.races ? trendOf(s) : ""}</td><td class="num">${s.wins}</td><td class="num">${avgFinish(p)}</td>` +
+      `<td class="num">${pct(s.wins, s.races)}</td><td class="num">${pct(s.podiums, s.races)}</td><td class="num">${fireOf(s)}</td><td class="num wl">${wlText(s)}</td>` +
+      `<td><span class="form">${formOf(s)}</span></td></tr>` + (open ? statSheet(p, s) : "");
   };
-  let h = `<thead><tr><th>#</th><th>Driver</th><th class="num">Rating</th><th>Level</th><th class="num">${word === "games" ? "Games" : "Races"}</th><th class="num">Wins</th><th class="num" title="Won–lost against other drivers: one win for each driver you finished ahead of">W–L</th><th class="num">Podium</th><th>Last 5</th></tr></thead><tbody>`;
+  let h = `<thead><tr><th>#</th><th>Driver</th><th class="num">Rating</th><th class="num">Wins</th><th class="num" title="Average finishing place, racing only">Avg finish</th>` +
+    `<th class="num">Win %</th><th class="num">Podium</th><th class="num" title="Wins in a row right now">Streak</th>` +
+    `<th class="num" title="Won–lost against other drivers: one win for each driver you finish ahead of, one loss for each who finishes ahead of you">W–L</th><th>Last 5</th></tr></thead><tbody>`;
   h += ranked.map((p, i) => row(p, i)).join("");
-  if (rest.length) h += `<tr class="divider"><td colspan="9">${ladderSort === "rating" ? `Fewer than ${min} ${word}` : `No ${word} yet`}</td></tr>` + rest.map(p => row(p, null)).join("");
-  if (!all.length) h += `<tr><td colspan="9" class="loading">No drivers yet. Sign in and create yours.</td></tr>`;
+  if (rest.length) h += `<tr class="divider"><td colspan="10">${ladderSort === "rating" ? `Fewer than ${min} ${word}` : `No ${word} yet`}</td></tr>` + rest.map(p => row(p, null)).join("");
+  if (!all.length) h += `<tr><td colspan="10" class="loading">No drivers yet. Sign in and create yours.</td></tr>`;
   $("ladder-table").innerHTML = h + "</tbody>";
 }
 
@@ -2427,3 +2462,12 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { tr
   document.addEventListener("touchstart", e => { const s = e.target.closest && e.target.closest("svg.emb"); if (s) { show(s); clearTimeout(timer); timer = setTimeout(hide, 2200); } }, { passive: true });
   addEventListener("scroll", hide, { passive: true });
 })();
+
+// ladder: a click on a driver's row (not on their name) opens or closes their stat sheet (Panoz 2026-12-30)
+document.getElementById("ladder-table").addEventListener("click", e => {
+  if (e.target.closest("button, a, select, input")) return;
+  const tr = e.target.closest("tr[data-lrow]");
+  if (!tr) return;
+  ladderOpen = ladderOpen === tr.dataset.lrow ? null : tr.dataset.lrow;
+  renderLadder();
+});

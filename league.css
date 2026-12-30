@@ -634,3 +634,25 @@ svg.emb { cursor: help; }
 .xlink { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; font-weight: 900; text-decoration: none !important; border: 2px solid var(--yellow, #f5d90a); color: var(--yellow, #f5d90a) !important; margin-top: 6px; }
 .xlink:hover, .xlink:focus-visible { background: var(--yellow, #f5d90a); color: #141414 !important; }
 .card-head .xlink { margin-left: 0; }
+
+/* the ladder, cleaner (Panoz 2026-12-30, option E1) */
+#ladder-table td, #ladder-table th { padding: 12px 12px; border-bottom: 1px solid #ffffff14; border-top: 0; }
+#ladder-table tbody tr.lrow:nth-child(odd) td { background: #ffffff05; }
+#ladder-table tbody tr.lrow { cursor: pointer; }
+#ladder-table tbody tr.lrow:hover td { background: #ffffff0d; }
+#ladder-table tbody tr.lrow.open td { background: #ffffff12; }
+#ladder-table th { font-size: 11px; letter-spacing: .08em; }
+#ladder-table .who { gap: 10px; }
+#ladder-table .who .av { width: 40px; height: 40px; border-radius: 8px; font-size: 18px; }
+#ladder-table .who button { font-size: 16px; }
+#ladder-table td.wl { min-width: 90px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#ladder-table .pts { font-size: 20px; }
+#ladder-table .lf { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; margin-right: 4px; font: 800 12px var(--display); font-style: normal; background: #ffffff18; color: #dfe4ff; }
+#ladder-table .lf.dnf { width: auto; padding: 0 4px; background: #ff4d4d33; color: #ff9a9a; }
+#ladder-table .ltr { display: block; font-size: 11px; font-weight: 800; color: var(--dim); } #ladder-table .ltr.up { color: #46dc5a; } #ladder-table .ltr.dn { color: #ff6b6b; }
+#ladder-table .lhot { color: #ff8a1a; white-space: nowrap; } #ladder-table .ldim { color: var(--dim); }
+#ladder-table tr.sheet td { background: #0006; padding: 0; }
+#ladder-table .sheet-in { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 14px 16px; cursor: default; }
+#ladder-table .sx { background: #ffffff0a; border: 1px solid #ffffff18; border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+#ladder-table .sx b { font: 800 22px var(--display); color: var(--yellow); } #ladder-table .sx span { font-size: 12px; color: var(--dim); }
+@media (max-width: 640px) { #ladder-table .sheet-in { grid-template-columns: repeat(2, 1fr); } #ladder-table .who .av { width: 32px; height: 32px; } }
