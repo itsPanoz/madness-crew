@@ -100,12 +100,12 @@ function swP20(pr, lvl, px) {
   // profile option B (Panoz 2026-12-30): two matching tiles, League on the left, Speedruns on the right
   const srShort = s => s.master ? `Master ${s.mlv}` : s.pr ? `P${s.pr} ${SR_P20[s.pr][0]} · Lv ${s.lvl}` : `Level ${s.lvl}`;
   const tiles = (lg, s) => `<div class="rk-tiles">` +
-    `<div class="rk-tile">${lg ? `${lg.html}<div><span class="rk-lab">League</span><b>${esc_(lg.label)}</b><small>${lg.xp.toLocaleString()} XP</small></div>`
+    `<div class="rk-tile">${lg ? `${lg.html}<div><span class="rk-lab">League</span><b>${esc_(lg.label)}</b><small>${lg.xp.toLocaleString()} XP${lg.extra ? ` · ${lg.extra}` : ""}</small>${lg.pct != null ? `<span class="sr-bar"><i style="width:${lg.pct}%;background:${lg.col}"></i></span>` : ""}</div>`
       : `<div><span class="rk-lab">League</span><b>Not in the League yet</b><small>Race in the League to get a League rank</small></div>`}</div>` +
     `<div class="rk-tile">${s ? `${swP20(s.pr, s.lvl, 44)}<div><span class="rk-lab">Speedruns</span><b>${srShort(s)}</b><small>${s.xp.toLocaleString()} XP · ${s.o.wrsb} WR${s.o.wrsb === 1 ? "" : "s"}</small>` +
       `<span class="sr-bar"><i style="width:${pct(s)}%;background:${srColour(s)}"></i></span></div>`
       : `<div><span class="rk-lab">Speedruns</span><b>No speedrun rank yet</b><small>Verified runs on speedrun.com give a speedrun rank</small></div>`}</div></div>`;
-  const lgTile = p => { const lv = p.lv; return { html: emblem(lv, 44), xp: lv.xp, claimed: !!p.user_id,
+  const lgTile = p => { const lv = p.lv; return { html: emblem(lv, 44), xp: lv.xp, claimed: !!p.user_id, pct: lv.need ? Math.round((lv.into / lv.need) * 100) : 100, col: lv.master ? CORE.MASTER.colour : lv.prestige ? lv.rank.colour : "#ecd628",
     label: lv.master ? CORE.MASTER.name : lv.prestige ? `P${lv.prestige} ${lv.rank.name} · Lv ${lv.level}` : `${lv.title} · Level ${lv.level}` }; };
   const SRN = new Map(); // speedrun.com name (lower case) -> speedrun rank
   let others = [];
@@ -137,7 +137,12 @@ function swP20(pr, lvl, px) {
     renderProfile = function () {
       profBase.apply(this, arguments);
       const p = openP && L.P.get(openP), head = document.querySelector("#profile .me-head");
-      if (p && head && p.lv && SRN.size) head.insertAdjacentHTML("afterend", tiles(lgTile(p), forDriver(p)));
+      if (!(p && head && p.lv && SRN.size)) return;
+      // the tiles now show the title and level, so the line under the name keeps only the Speedrun stats link,
+      // and the ladder place moves into the League tile (Panoz 2026-12-30)
+      const meta = head.querySelector(".meta"), m = meta && meta.textContent.match(/ladder (\d+\w+)/), lg = lgTile(p);
+      if (meta) { const a = meta.querySelector(".xlink"); meta.textContent = ""; if (a) meta.append(a); }
+      head.insertAdjacentHTML("afterend", tiles(Object.assign(lg, { extra: m ? `ladder ${m[1]}` : "" }), forDriver(p)));
     };
   }
 
