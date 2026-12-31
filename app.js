@@ -259,6 +259,7 @@ function renderStandings() {
       [1, 2, 3, 4].map(p => `<td class="num cupc c${p}${s.cups[p] ? "" : " zero"}">${p === 4 && gameKey !== "mm1" ? "" : cup(p)}<b>${s.cups[p]}</b></td>`).join("") + `<td class="num">${s.boards}</td></tr>`;
   }
   $("standings-table").innerHTML = h + "</tbody>";
+  if ($("runner-names")) $("runner-names").innerHTML = table.map(x => `<option value="${esc(x.name)}">`).join("");
   $("show-all").setAttribute("aria-pressed", String(!crewOnly));
   $("show-crew").setAttribute("aria-pressed", String(crewOnly));
 }
@@ -408,6 +409,8 @@ async function loadGame(key) {
   gameKey = key; GAME = G.id; CACHE_KEY = G.cache;
   try { localStorage.setItem("madness-crew-game", key); } catch (e) { /* fine */ }
   for (const b of $("game-tabs").children) b.setAttribute("aria-pressed", String(b.dataset.game === key));
+  document.body.classList.remove("allmode"); $("allgames").hidden = true;
+  if ($("head-sign")) $("head-sign").textContent = SIGN[key] || "";
   document.body.dataset.look = key; // the League look for this game (look.css)
   $("sr-link").href = "https://www.speedrun.com/" + G.web;
   $("status").classList.remove("err");
@@ -445,18 +448,63 @@ async function loadGame(key) {
   if (want && people[want]) renderCard(want);
   else if (first) renderCard(first.name);
 }
+// all games: every runner's 1st, 2nd, 3rd and 4th places added up across the games (Panoz 2026-12-31)
+let allSeq = 0;
+async function showAllGames() {
+  const seq = ++allSeq, back = gameKey;
+  for (const b of $("game-tabs").children) b.setAttribute("aria-pressed", String(b.dataset.game === "all"));
+  document.body.classList.add("allmode"); $("allgames").hidden = false;
+  if ($("head-sign")) $("head-sign").textContent = "All games";
+  $("status").classList.remove("err");
+  const tot = {};
+  for (const k of GAME_KEYS) {
+    $("status").textContent = `Adding up every game… ${GAMES[k].name}`;
+    gameKey = k; GAME = GAMES[k].id; CACHE_KEY = GAMES[k].cache;
+    let got; try { got = await loadRaw(); } catch (e) { continue; }
+    if (seq !== allSeq) return;
+    resetGame(); build(got.raw);
+    for (const p of Object.values(people)) { if (!p.boards) continue;
+      const t = tot[p.name.toLowerCase()] || (tot[p.name.toLowerCase()] = { name: p.name, pic: p.pic, flag: p.flag, cups: [0, 0, 0, 0, 0], games: [] });
+      for (let i = 1; i <= 4; i++) t.cups[i] += p.cups[i];
+      if (!t.pic && p.pic) t.pic = p.pic; t.games.push(k); }
+  }
+  // put the last game back, so its tabs and cards still work after this
+  gameKey = back; GAME = GAMES[back].id; CACHE_KEY = GAMES[back].cache;
+  try { const got = await loadRaw(); resetGame(); build(got.raw); table = Object.values(people).filter(x => x.boards).sort((a, b) => b.pts - a.pts); } catch (e) { /* fine */ }
+  if (seq !== allSeq) return;
+  const rows = Object.values(tot).filter(t => t.cups[1] + t.cups[2] + t.cups[3] + t.cups[4])
+    .sort((a, b) => b.cups[1] - a.cups[1] || b.cups[2] - a.cups[2] || b.cups[3] - a.cups[3] || b.cups[4] - a.cups[4] || a.name.localeCompare(b.name));
+  for (const t of rows) if (!people[t.name]) people[t.name] = { name: t.name, pic: t.pic, flag: t.flag, pts: 0, cups: [0, 0, 0, 0, 0], boards: 0, runs: [] }; // pictures for av()
+  const trophy = p => p <= 3 ? `<img class="cup src" src="${SRC_TROPHY[p - 1]}" alt="${ord(p)}">` : "";
+  $("all-table").innerHTML = `<thead><tr><th>#</th><th>Runner</th>${[1, 2, 3, 4].map(p => `<th class="num cuph c${p}">${ord(p)}</th>`).join("")}<th>Games</th></tr></thead><tbody>` +
+    rows.map((t, i) => `<tr class="${isCrew(t.name) ? "crew" : ""}"><td class="rank">${i + 1}</td><td class="who">${av(t.name)}<button type="button" data-allp="${esc(t.name)}" data-game1="${t.games[0]}">${esc(t.name)}</button>${crewTag(t.name)}</td>` +
+      [1, 2, 3, 4].map(p => `<td class="num cupc c${p}${t.cups[p] ? "" : " zero"}">${trophy(p)}<b>${t.cups[p]}</b></td>`).join("") +
+      `<td class="games">${t.games.map(k => `<img src="img/games/${k}.png" alt="${GAMES[k].short}" title="${esc(GAMES[k].name)}">`).join("")}</td></tr>`).join("") + "</tbody>";
+  $("status").textContent = `All games · ${rows.length} runners with a top-4 place · live from speedrun.com`;
+  if (typeof window.srDecorateAll === "function") window.srDecorateAll();
+}
+// a name in All games opens that runner's card in their first game
+document.addEventListener("click", e => { const b = e.target.closest("button[data-allp]"); if (!b) return;
+  const n = b.dataset.allp, g = b.dataset.game1; history.replaceState(null, "", "?game=" + g);
+  loadGame(g).then(() => showPlayer(n, true)); });
 function start() {
   if (CREW.name) { $("site-name").textContent = CREW.name; document.title = CREW.name; }
   $("points-rule").textContent = "Points on every board: " + POINTS.join(", ") + " for 1st, 2nd, 3rd and so on. Full-game boards count extra (see Full game). Co-op runs don't score. Each game has its own standings.";
   crewLoaded = CREW.load ? CREW.load() : Promise.resolve(null);
   // the games' logos are the tabs (Panoz 2026-12-30)
-  $("game-tabs").innerHTML = GAME_KEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="false" title="${esc(GAMES[k].name)}"><img src="img/games/${k}.png" alt="${esc(GAMES[k].short)}"></button>`).join("");
+  $("game-tabs").innerHTML = GAME_KEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="false" title="${esc(GAMES[k].name)}"><img src="img/games/${k}.png" alt="${esc(GAMES[k].short)}"></button>`).join("") +
+    `<button type="button" class="all-btn" data-game="all" aria-pressed="false" title="Every game added up">All<br>games</button>`;
   $("game-tabs").addEventListener("click", e => {
     const b = e.target.closest("button[data-game]");
-    if (!b || b.dataset.game === gameKey) return;
+    if (!b) return;
+    if (b.dataset.game === "all") { history.replaceState(null, "", "?game=all"); showAllGames(); return; }
+    if (b.dataset.game === gameKey && !document.body.classList.contains("allmode")) return;
     history.replaceState(null, "", "?game=" + b.dataset.game);
     loadGame(b.dataset.game);
   });
+  // find a runner: jump to their card in the game on show
+  $("find-runner").addEventListener("change", e => { const v = e.target.value.trim(), n = Object.keys(people).find(x => x.toLowerCase() === v.toLowerCase());
+    if (n) { if (document.body.classList.contains("allmode")) loadGame(gameKey).then(() => showPlayer(n, true)); else showPlayer(n, true); e.target.value = ""; } });
   $("show-all").addEventListener("click", () => { crewOnly = false; renderStandings(); });
   $("show-crew").addEventListener("click", () => { crewOnly = true; renderStandings(); });
   $("grid").addEventListener("click", e => {
@@ -467,6 +515,7 @@ function start() {
     const b = e.target.closest("button[data-player]");
     if (b) showPlayer(b.dataset.player, true);
   });
+  if (new URLSearchParams(location.search).get("game") === "all") { loadGame(gameKey).then(showAllGames); return; }
   loadGame(gameKey).then(() => { if (/^#player=/.test(location.hash) && $("card").innerHTML) $("player").scrollIntoView(); });
 }
 start();

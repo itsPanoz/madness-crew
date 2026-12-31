@@ -384,6 +384,10 @@ function swP20(pr, lvl, px, label) {
       rows.map(r => `<tr><td><span class="xpf-dot" style="background:${GCOL[r.k]}"></span><img src="img/games/${r.k}.png" alt="${r.label}" title="${r.label}"></td><td>${r.runs}</td><td>${r.pbs}</td><td>${r.wrs}</td><td>${r.top3}</td><td>${r.p4}</td><td><b>${r.xp.toLocaleString()}</b></td><td class="dim">${pc(r.xp)}</td></tr>`).join("") +
       `</tbody><tfoot><tr><td>Total</td><td>${sum("runs")}</td><td>${sum("pbs")}</td><td>${sum("wrs")}</td><td>${sum("top3")}</td><td>${sum("p4")}</td><td>${tot.toLocaleString()}</td><td></td></tr></tfoot></table></div>`;
   }
+  // the All games table gets stopwatches and coloured names too
+  window.srDecorateAll = () => { if (!SRN.size) return;
+    for (const td of document.querySelectorAll("#all-table td.who")) { const b = td.querySelector("button[data-allp]"), a = td.querySelector(".av");
+      if (b && a && !td.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.allp, 44, true)); if (b) paint(b, b.dataset.allp); } };
   function speedrunHooks() {
     for (const f of ["renderStandings", "renderBanner", "renderCard"]) {
       const base = window[f]; if (typeof base !== "function") continue;
@@ -427,7 +431,7 @@ function swP20(pr, lvl, px, label) {
     #standings-table td.who .sw-slot { padding: 0 8px 0 4px; }
     #standings-table td.who { padding-top: 10px; padding-bottom: 10px; } #standings-table td.who > * { vertical-align: middle; }
     #standings-table td.who .av { display: inline-grid; width: 40px; height: 40px; border-radius: 8px; font-size: 18px; margin-right: 10px; } #standings-table td.who .av img.flag { width: 18px; right: -5px; bottom: -4px; }
-    #standings-table td.who button { font-size: 17px; } #standings-table td.who .sw-slot { padding: 0 12px 0 4px; }
+    #standings-table td.who button, #all-table td.who button { font-size: 17px; } #all-table td.who { padding-top: 10px; padding-bottom: 10px; white-space: nowrap; } #all-table td.who > * { vertical-align: middle; } #all-table td.who .av { display: inline-grid; width: 40px; height: 40px; border-radius: 8px; font-size: 18px; margin-right: 10px; } #all-table td.who .sw-slot { display: inline-grid; padding: 0 12px 0 4px; } #all-table td.who button { all: unset; cursor: pointer; font-weight: 700; } #standings-table td.who .sw-slot { padding: 0 12px 0 4px; }
     .sr-name { font-weight: 800; } .sr-name[data-spr="hi"] { background: linear-gradient(90deg, var(--c), var(--c2), var(--c)) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: sr-shine 4s linear infinite; }
     .sr-name[data-spr="m"] { animation: sr-master 3s linear infinite; text-shadow: 0 0 8px var(--c); }
     @keyframes sr-shine { to { background-position: 200% 0; } } @keyframes sr-master { to { filter: hue-rotate(360deg); } }
@@ -495,7 +499,7 @@ function swP20(pr, lvl, px, label) {
     const ready = setInterval(() => {
       if (typeof table === "undefined" || !table.length || !document.querySelector("#standings-table td.who")) return;
       clearInterval(ready); drawSpeedruns();
-      loadAll().then(() => { link(); drawSpeedruns(); renderStandings(); renderBanner(); const p = document.getElementById("pick"); if (p) renderCard(p.value); })
+      loadAll().then(() => { link(); drawSpeedruns(); renderStandings(); renderBanner(); window.srDecorateAll(); const p = document.getElementById("pick"); if (p) renderCard(p.value); })
         .catch(e => { status = "Couldn't read speedrun.com: " + e.message; drawSpeedruns(); });
     }, 400);
   }

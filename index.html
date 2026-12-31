@@ -22,12 +22,19 @@
 <header class="site-head">
   <div class="wrap head-row">
     <a class="brand" href="#top"><img src="img/logo.png" alt="Madness Crew logo"><span><b id="site-name">Madness Crew</b><small id="site-sub">Speedruns · world records · every race</small></span></a>
+    <span id="head-sign" aria-hidden="true"></span>
     <nav aria-label="Sections"><a href="league.html" class="other">League</a><a href="#standings">Standings</a><a href="#races">Races</a><a href="#player">Players</a><a href="#fullgame">Full game</a><a href="#latest">Latest</a></nav>
+    <!-- laid out like the League's header (Panoz 2026-12-31, option A): find a runner, the game logos, then the sign-in -->
+    <div class="finder"><input id="find-runner" list="runner-names" placeholder="Find a runner" aria-label="Find a runner" autocomplete="off"><datalist id="runner-names"></datalist>
+      <div class="seg game-tabs in-head" id="game-tabs" role="group" aria-label="Which game"></div></div>
   </div>
 </header>
 
 <main class="wrap" id="top">
-  <div class="seg game-tabs" id="game-tabs" role="group" aria-label="Which game"></div>
+  <section id="allgames" hidden>
+    <div class="sec-head"><h2>All games</h2><p class="sub">Every runner's 1st, 2nd, 3rd and 4th places added up across all six games, ranked by 1sts first.</p></div>
+    <div class="tw"><table class="table" id="all-table"><tbody><tr><td class="loading">Loading every game…</td></tr></tbody></table></div>
+  </section>
   <p class="status" id="status" role="status">Loading the boards from speedrun.com…</p>
 
   <section id="latest-hero" class="sr-hero" aria-label="Newest world record"></section>

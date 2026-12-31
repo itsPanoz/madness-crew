@@ -54,37 +54,30 @@ body[data-look="mm2"] .btn { background: linear-gradient(180deg, #151a6a, #0a0d3
 body[data-look="mm2"] #latest-hero { background: linear-gradient(160deg, #e07a10, #8a3a06); border-color: #ffd200; }
 body[data-look="mm2"] #city-sign { background: #fff; outline-color: #3b6bff; }
 
-/* ===== MTM1 (1996): bright blue screen, grey Windows 95 windows, blocky red/blue/green logo ===== */
-body[data-look="mtm1"] { background: #0000b8; --display: Tahoma, "Segoe UI", sans-serif; --body: Tahoma, "Segoe UI", sans-serif; }
-body[data-look="mtm1"] .site-head { background: #0000b8; border-bottom: 3px solid #ffff00; padding-bottom: 10px; }
-body[data-look="mtm1"] .brand b { font: 400 clamp(24px, 4.5vw, 40px)/1 Bungee, Impact, sans-serif; color: #ff2020; -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #000; }
-body[data-look="mtm1"] .brand small { color: #00ffff; }
-body[data-look="mtm1"] nav a { font: 700 14px Tahoma, sans-serif; text-transform: none; letter-spacing: 0; color: #000; background: #c0c0c0; border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 0; margin: 2px; }
-body[data-look="mtm1"] section { --panel: #c0c0c0; --panel2: #d8d8d8; --line: #808080; --fg: #000; --dim: #303030; --yellow: #c08a00;
-  background: #c0c0c0; color: #000; border: 2px solid; border-color: #fff #404040 #404040 #fff; clip-path: none; border-radius: 0; padding-top: 0; }
-body[data-look="mtm1"] section [data-act="profile"] { color: #000080 !important; }
-body[data-look="mtm1"] .sec-head { background: linear-gradient(90deg, #000080, #1084d0); margin: 0 -16px; padding: 3px 8px; }
-body[data-look="mtm1"] .sec-head h2 { font: 700 17px Tahoma, sans-serif; color: #fff; -webkit-text-stroke: 0; text-shadow: none; transform: none; }
-body[data-look="mtm1"] .sec-head .sub { color: #fff; }
-body[data-look="mtm1"] .btn, body[data-look="mtm1"] .seg button { font: 700 13px Tahoma, sans-serif; background: #c0c0c0; color: #000; border: 2px solid; border-color: #fff #404040 #404040 #fff; border-radius: 0; box-shadow: none; }
-body[data-look="mtm1"] .seg button[aria-pressed="true"], body[data-look="mtm1"] .tabs button[aria-selected="true"] { border-color: #404040 #fff #fff #404040; background: #a8a8a8; color: #000; }
-body[data-look="mtm1"] #latest-hero { background: #0000b8; color: #ffff00; border: 3px solid #ffff00; }
-body[data-look="mtm1"] #latest-hero h3 { font-family: Bungee, Impact, sans-serif; color: #30ff40; }
+/* ===== MTM1: its main menu, smoky purple-blue, gold label tabs, gold buttons, red knobs (Panoz 2026-12-31, option A) ===== */
+body[data-look="mtm1"] { background: radial-gradient(circle at 15% 20%, #6a3cc8 0, transparent 35%), radial-gradient(circle at 80% 10%, #2a5ae0 0, transparent 40%), radial-gradient(circle at 60% 80%, #4a2a9a 0, transparent 45%), radial-gradient(circle at 20% 90%, #1d3aa8 0, transparent 40%), #241a6a fixed; --display: "Arial Black", Arial, sans-serif; }
+body[data-look="mtm1"] .site-head { background: #c0c0c0; border-bottom: 2px solid #404040; padding-bottom: 8px; }
+body[data-look="mtm1"] .site-head .brand small { color: #303030; } body[data-look="mtm1"] nav a { font: 700 13px Arial, sans-serif; color: #000; text-transform: none; letter-spacing: 0; }
+body[data-look="mtm1"] .brand b { font: 900 clamp(24px, 4.5vw, 38px)/1 "Arial Black", Arial, sans-serif; background: linear-gradient(180deg, #ff2a2a 0, #ff9a1a 40%, #ffe600 60%, #30ff40 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1.5px #000; }
+body[data-look="mtm1"] section { --panel: rgba(20,10,60,.78); --panel2: rgba(255,200,40,.12); --line: #e8b020; --fg: #fff; --dim: #d8d0ff; --yellow: #ffd21a; background: rgba(20,10,60,.72); border: 2px solid #000; box-shadow: inset 0 0 0 2px #e8b020; border-radius: 4px; clip-path: none; }
+body[data-look="mtm1"] .sec-head h2 { font: 900 clamp(18px, 3vw, 22px)/1 Arial, sans-serif; color: #1a0f40; background: linear-gradient(180deg, #ffe06a, #e8a810); padding: 5px 16px; border: 2px solid #000; border-radius: 6px 6px 0 0; box-shadow: inset 0 2px 0 #fff8, inset 0 -2px 0 #0004; -webkit-text-stroke: 0; text-shadow: none; transform: none; }
+body[data-look="mtm1"] .seg button, body[data-look="mtm1"] .tabs button { font: 900 13px Arial, sans-serif; text-transform: uppercase; background: linear-gradient(180deg, #ffe06a, #d89a10); color: #b00000; border: 2px solid #000; box-shadow: inset 0 2px 0 #fff8, inset 0 -2px 0 #0005; }
+body[data-look="mtm1"] .seg button[aria-pressed="true"], body[data-look="mtm1"] .tabs button[aria-selected="true"] { background: radial-gradient(circle at 40% 30%, #ff8a8a 0, #e00000 40%, #600000 100%); color: #fff; }
+body[data-look="mtm1"] .btn { background: linear-gradient(180deg, #ffe06a, #d89a10); color: #b00000; border: 2px solid #000; font-weight: 900; }
+body[data-look="mtm1"] #latest-hero { background: rgba(20,10,60,.8); border: 2px solid #000; box-shadow: inset 0 0 0 2px #e8b020; }
+body[data-look="mtm1"] #city-sign { background: linear-gradient(180deg, #ffe06a, #e8a810); color: #1a0f40; outline-color: #000; }
+body[data-look="mtm1"] section select, body[data-look="mtm1"] section input { background: #0d0a2a; color: #fff; border: 2px solid #e8b020; }
 
-/* ===== MTM2: brushed steel, rivets, black tyre tread, chrome + yellow scrawl ===== */
-body[data-look="mtm2"] { background: #1a1a1a repeating-linear-gradient(60deg, #222 0 14px, #141414 14px 22px) fixed; }
-body[data-look="mtm2"] .site-head { background: repeating-linear-gradient(90deg, #9a9a9a 0, #c8c8c8 2px, #a8a8a8 4px, #d0d0d0 7px, #a0a0a0 9px); border-bottom: 4px solid #444; padding-bottom: 10px; }
-body[data-look="mtm2"] .brand b { font: 400 clamp(26px, 4.5vw, 40px)/1 "Permanent Marker", cursive; text-transform: none; color: #fff200; -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #000; }
-body[data-look="mtm2"] .brand small { color: #222; font-weight: 800; }
-body[data-look="mtm2"] nav a { font: 900 15px "Barlow Condensed", sans-serif; color: #141414; background: linear-gradient(180deg, #fff200, #d8a800); border: 2px solid #141414; box-shadow: 2px 2px 0 #141414; margin: 2px; }
-body[data-look="mtm2"] section { --panel: #1a1a1a; --panel2: #262626; --line: #555; --fg: #eee; --dim: #bbb; --yellow: #fff200;
-  background: linear-gradient(180deg, #8a8a8a, #5c5c5c); border: 3px solid #333; border-radius: 6px; clip-path: none; box-shadow: inset 0 2px 0 #bbb, 3px 4px 0 rgba(0,0,0,.5); }
-body[data-look="mtm2"] section::before, body[data-look="mtm2"] section::after { content: ""; position: absolute; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #888 50%, #333); }
-body[data-look="mtm2"] section::before { left: 6px; } body[data-look="mtm2"] section::after { right: 6px; }
-body[data-look="mtm2"] .sec-head h2 { color: #fff200; -webkit-text-stroke: 1.5px #000; text-shadow: 2px 2px 0 #000; }
-body[data-look="mtm2"] .btn { background: linear-gradient(180deg, #fff200, #d8a800); color: #141414; border: 2px solid #141414; }
-body[data-look="mtm2"] #latest-hero { background: #0c0c0c repeating-linear-gradient(60deg, #1e1e1e 0 14px, #0a0a0a 14px 22px); border: 6px solid #bbb; border-radius: 40px; }
-body[data-look="mtm1"] section select, body[data-look="mtm1"] section input { background: #fff; color: #000; border: 2px solid; border-color: #404040 #fff #fff #404040; border-radius: 0; }
+/* ===== MTM2: its start screen, sunset sky, chrome titles, yellow italic labels (Panoz 2026-12-31, option B) ===== */
+body[data-look="mtm2"] { background: linear-gradient(180deg, #5a2a8a 0, #c03a8a 30%, #ff6a5a 55%, #ffb050 75%, #7a4a2a 100%) fixed; }
+body[data-look="mtm2"] .site-head { background: linear-gradient(180deg, #d8dbe0, #9aa0a8); border-bottom: 3px solid #000; padding-bottom: 8px; } body[data-look="mtm2"] nav a { font: italic 800 14px Arial, sans-serif; color: #111; } body[data-look="mtm2"] .site-head .brand small { color: #222; }
+body[data-look="mtm2"] .brand b { font: italic 900 clamp(26px, 4.5vw, 40px)/1 "Arial Black", Arial, sans-serif; background: linear-gradient(180deg, #fff 0, #c8ccd4 45%, #6a707a 55%, #e8eaee 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1.5px #000; }
+body[data-look="mtm2"] section { --panel: rgba(30,12,40,.8); --panel2: rgba(255,210,26,.12); --line: #c8ccd4; --fg: #fff; --dim: #ffd8c8; --yellow: #ffe23a; background: rgba(30,12,40,.8); border: 2px solid #000; box-shadow: inset 0 0 0 2px #c8ccd4; border-radius: 6px; clip-path: none; }
+body[data-look="mtm2"] .sec-head h2 { font: italic 900 clamp(26px, 4vw, 34px)/1 "Arial Black", Arial, sans-serif; color: #ffe23a; -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #000; background: none; text-transform: none; transform: none; }
+body[data-look="mtm2"] .seg button, body[data-look="mtm2"] .tabs button { font: italic 800 14px Arial, sans-serif; background: radial-gradient(circle at 40% 30%, #ffffff 0, #b8bcc4 45%, #6a707a 100%); color: #000; border: 2px solid #000; border-radius: 999px; }
+body[data-look="mtm2"] .seg button[aria-pressed="true"], body[data-look="mtm2"] .tabs button[aria-selected="true"] { background: linear-gradient(180deg, #3a9a3a, #1a5a1a); color: #fff; }
+body[data-look="mtm2"] .btn { background: linear-gradient(180deg, #e8eaee, #a8adb5); color: #000; border: 2px solid #000; font-style: italic; }
+body[data-look="mtm2"] #latest-hero { background: linear-gradient(160deg, rgba(90,42,138,.85), rgba(30,12,40,.9)); border: 2px solid #000; box-shadow: inset 0 0 0 2px #c8ccd4; } body[data-look="mtm2"] #city-sign { background: #ffe23a; color: #000; outline-color: #000; }
 /* while the league is still loading, the banner and the sign stay hidden */
 #latest-hero:empty, #city-sign:empty { display: none; }
 
