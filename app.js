@@ -260,13 +260,13 @@ function renderGrid() {
   const ranked = Object.keys(pts).sort((a, b) => pts[b] - pts[a]);
   const cols = ranked.slice(0, 8);
   for (const n of ranked) if (isCrew(n) && !cols.includes(n)) cols.push(n);
-  let g = `<thead><tr><th>${gameKey === "mtm2" ? "Track" : gameKey === "mtm1" ? "Event" : "Race"}</th>${typed ? "<th>Type</th>" : ""}${cols.map(n => `<th class="pl${isCrew(n) ? " crewcol" : ""}"><span class="who">${esc(n)}${crewTag(n)}${av(n)}</span></th>`).join("")}</tr></thead><tbody>`;
+  let g = `<thead><tr><th>${gameKey === "mtm2" ? "Track" : gameKey === "mtm1" ? "Event" : "Race"}</th>${typed ? "<th>Type</th>" : ""}${cols.map((n, i) => `<th class="pl${isCrew(n) ? " crewcol" : ""}${i % 2 ? "" : " alt"}"><span class="who">${av(n)}<span class="nm">${esc(n)}</span></span></th>`).join("")}</tr></thead><tbody>`;
   for (const b of bs) {
     g += `<tr data-level="${b.level.id}"><td class="race"><button type="button" aria-expanded="false">${esc(b.level.name)}</button></td>${typed ? `<td class="mode">${esc(b.level.mode)}</td>` : ""}`;
-    for (const n of cols) {
-      const r = b.runs.find(x => x.name === n);
-      g += r ? `<td class="cell p${r.place}"><span class="t">${placeMark(r.place)}${T(r.time)}</span></td>` : `<td class="empty">-</td>`;
-    }
+    cols.forEach((n, i) => {
+      const r = b.runs.find(x => x.name === n), alt = i % 2 ? "" : " alt";
+      g += r ? `<td class="cell p${r.place}${alt}"><span class="t">${placeMark(r.place)}${T(r.time)}</span></td>` : `<td class="empty${alt}">-</td>`;
+    });
     g += "</tr>";
   }
   if (!bs.length) g += `<tr><td class="loading">No runs on this board yet.</td></tr>`;

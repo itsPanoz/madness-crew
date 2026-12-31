@@ -74,6 +74,15 @@ tr.crew td.who { color: var(--yellow); }
 .grid td.mode { color: var(--dim); font-size: 13px; }
 .grid th.pl .who { justify-content: flex-end; font: 600 13px var(--body); letter-spacing: 0; text-transform: none; color: var(--fg); }
 .grid th.pl.crewcol .who { color: var(--yellow); }
+/* every race: picture on top, name under it, each runner's column centred with a line between columns and every other one shaded (Panoz 2026-12-30) */
+.grid th.pl { text-align: center; vertical-align: bottom; padding: 10px 10px 8px; }
+.grid th.pl .who { display: grid; justify-items: center; justify-content: center; gap: 6px; }
+.grid th.pl .who .av { width: 38px; height: 38px; border-radius: 8px; font-size: 18px; }
+.grid th.pl .who .nm { white-space: nowrap; }
+.grid td.cell, .grid td.empty { text-align: center; } .grid td.cell .t { justify-content: center; }
+.grid th.pl, .grid td.cell, .grid td.empty { border-left: 1px solid #ffffff26; }
+.grid th.pl.alt, .grid td.alt { background: #ffffff0b; }
+.grid tbody tr:hover td { background: #ffffff14; }
 .grid tr.open td { background: var(--panel2); }
 .grid tr.board-row td { background: var(--bg); padding: 10px 12px 14px; white-space: normal; }
 .board { display: grid; gap: 4px; max-width: 520px; }
