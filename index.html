@@ -79,12 +79,14 @@
 <script>
   document.write('<script src="crew.js?t=' + window.FRESH + '"><\/script>');
   document.write('<script src="app.js?t=' + window.FRESH + '"><\/script>');
-  // ?speedrunranks: the speedrun ranks preview for whoever opens it (remembered; ?speedrunranks=off to stop)
-  try {
-    if (/[?&]speedrunranks=off\b/.test(location.search)) localStorage.removeItem("madness-sr-preview");
-    else if (/[?&]speedrunranks\b/.test(location.search)) localStorage.setItem("madness-sr-preview", "1");
-    if (localStorage.getItem("madness-sr-preview")) for (const f of ["league-config.js", "league-core.js", "sr-preview.js"]) document.write('<script src="' + f + '?t=' + window.FRESH + '"><\/script>');
-  } catch (e) { /* no storage */ }
+  // speedrun ranks: stopwatches by every runner, the League rank on their card, and claiming a name with Discord
+  document.write('<script src="league-config.js?t=' + window.FRESH + '"><\/script>');
+  document.write('<script src="league-core.js?t=' + window.FRESH + '"><\/script>');
+</script>
+<script>
+  // (a second block, so league-config.js has run by now)
+  if (window.LEAGUE && window.LEAGUE.supabaseUrl) document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>');
+  document.write('<script src="speedrun-ranks.js?t=' + window.FRESH + '"><\/script>');
 </script>
 </body>
 </html>

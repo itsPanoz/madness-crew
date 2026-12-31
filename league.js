@@ -552,7 +552,9 @@ function renderLadder() {
     renderPeriod();
     return;
   }
-  const all = drivers();
+  // speedrun-only drivers (added from speedrun.com, no League races in any game yet) stay off the ladder until they race (Panoz 2026-12-30)
+  const raced = p => p.races || GKEYS.some(g => { const x = LG[g] && LG[g].P.get(p.id); return x && x.races; });
+  const all = drivers().filter(p => !p.src_name || raced(p));
   const k = ladderKind, S = p => statOf(p, k), word = gamesWord(k);
   let ranked, rest = [];
   if (ladderSort === "rating") {

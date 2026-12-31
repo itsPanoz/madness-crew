@@ -1,5 +1,4 @@
-// Speedrun ranks, preview (Panoz 2026-12-30, idea B, badges placed as option A). Only loads with ?speedrunranks on the League
-// or Speedruns page (remembered after that, until ?speedrunranks=off), and only for whoever opens it: nothing is saved, nobody else sees it.
+// Speedrun ranks (Panoz 2026-12-30, idea B, badges placed as option A), on the League and Speedruns pages for everyone.
 // Speedruns earn their own rank: 60 levels, then a speedrun prestige (15,000 speedrun XP each, 20 of them), from every
 // verified run on speedrun.com, each scored as it stood on the day it was set (+50 a run, +100 a PB, +250 a top 3 and
 // +500 a WR, the last two only when the run beat someone else's time). League prestige doesn't change.
@@ -7,7 +6,7 @@
 (() => {
   const API = "https://www.speedrun.com/api/v1";
   const GAMES_SR = [["mm1", "9d33e0dl", "MM1"], ["mm2", "o1yq5vdq", "MM2"], ["mtm1", "m1zjmz36", "MTM1"], ["mtm2", "46wn0l6r", "MTM2"]];
-  const CACHE = "madness-xp-preview-v2";
+  const CACHE = "madness-sr-xp-v2";
   let tally = null;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function get(url) {
@@ -87,7 +86,7 @@ function swP20(pr, lvl, px, label) {
   const CORE_ = window.LeagueCore, CFG_ = window.LEAGUE || {};
   const esc_ = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const same = s => String(s || "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
-  const LGCACHE = "madness-league-lv-preview"; // the League badges, written by the League page for the Speedruns page's driver card
+  const LGCACHE = "madness-league-lv"; // the League badges, written by the League page for the Speedruns page's driver card
   const xpOf = o => o.runs * 50 + o.pbs * 100 + o.top3b * 250 + o.wrsb * 500;
   const SRC = Object.assign({}, CFG_, { prestigeXp: 15000, maxPrestige: 20, masterStep: 5000 });
   const srLv = xp => { const lv = CORE_.levelFor(xp, 0, SRC); return { pr: lv.master ? 21 : lv.prestige, lvl: lv.level, master: lv.master, mlv: lv.masterLevel, into: lv.into, need: lv.need, xp }; };
@@ -99,9 +98,10 @@ function swP20(pr, lvl, px, label) {
     `<span class="sr-bar"><i style="width:${pct(s)}%;background:${srColour(s)}"></i></span></div></div>`;
   // profile option B (Panoz 2026-12-30): two matching tiles, League on the left, Speedruns on the right
   const srShort = s => s.master ? `Master ${s.mlv}` : s.pr ? `P${s.pr} ${SR_P20[s.pr][0]} · Lv ${s.lvl}` : `Level ${s.lvl}`;
-  const tiles = (lg, s) => `<div class="rk-tiles">` +
+  const tiles = (lg, s, name) => `<div class="rk-tiles">` +
+    (lg && lg.link ? `<div class="rk-tile"><div><span class="rk-lab">League</span><b>League driver</b><small><a href="league.html#name=${encodeURIComponent(name || "")}">See their League rank →</a></small></div></div>` :
     `<div class="rk-tile">${lg ? `${lg.html}<div><span class="rk-lab">League</span><b>${esc_(lg.label)}</b><small>${lg.xp.toLocaleString()} XP${lg.extra ? ` · ${lg.extra}` : ""}</small>${lg.pct != null ? `<span class="sr-bar"><i style="width:${lg.pct}%;background:${lg.col}"></i></span>` : ""}</div>`
-      : `<div><span class="rk-lab">League</span><b>Not in the League yet</b><small>Race in the League to get a League rank</small></div>`}</div>` +
+      : `<div><span class="rk-lab">League</span><b>Not in the League yet</b><small>Race in the League to get a League rank</small></div>`}</div>`) +
     `<div class="rk-tile">${s ? `${swP20(s.pr, s.lvl, 44, srLabel(s))}<div><span class="rk-lab">Speedruns</span><b>${srShort(s)}</b><small>${s.xp.toLocaleString()} XP · ${s.o.wrsb} WR${s.o.wrsb === 1 ? "" : "s"}</small>` +
       `<span class="sr-bar"><i style="width:${pct(s)}%;background:${srColour(s)}"></i></span></div>`
       : `<div><span class="rk-lab">Speedruns</span><b>No speedrun rank yet</b><small>Verified runs on speedrun.com give a speedrun rank</small></div>`}</div></div>`;
@@ -115,14 +115,33 @@ function swP20(pr, lvl, px, label) {
     for (const o of Object.values(tally)) SRN.set(same(o.name), Object.assign({ o }, srLv(xpOf(o))));
     if (PAGE !== "league") return;
     const used = new Set();
-    for (const p of L.P.values()) { const k = same(p.src_name || p.name); if (SRN.has(k)) used.add(k); }
+    for (const p of L.P.values()) { used.add(same(p.name)); if (p.src_name) used.add(same(p.src_name)); }
     others = [...SRN.entries()].filter(([k]) => !used.has(k)).map(([, s]) => s).sort((a, b) => b.xp - a.xp);
   }
   const forDriver = p => SRN.get(same(p.src_name || p.name));
 
+  // ---------------------------------------------------------------- claiming a speedrun name (Panoz 2026-12-30: A and B)
+  // Sign in with Discord, then ask to be a driver: an organiser approves it in the League's "Claims to approve" list.
+  // Someone who already has a League driver just links the speedrun.com name to it (as Edit on their profile does).
+  const WANT = "madness-claim-want"; // the name someone pressed "Claim" on, kept across the Discord sign-in
+  const findDriver = (players, name) => players.find(p => !p.hidden && p.src_name && same(p.src_name) === same(name)) || players.find(p => !p.hidden && same(p.name) === same(name));
+  async function claim(api, name) {
+    const mine = api.players.find(p => !p.hidden && p.user_id === api.user.id), t = findDriver(api.players, name);
+    if (mine) {
+      if (t && t.id === mine.id) return `${name} is already yours.`;
+      await api.update(mine.id, { src_name: name });
+      return `Done: ${name} on speedrun.com is now linked to your driver ${mine.name}.`;
+    }
+    if (!t) return `${name} isn't a driver yet. Ask an organiser to add the speedrunners first.`;
+    if (t.user_id) return `${t.name} is already claimed. If that's wrong, ask an organiser.`;
+    if (t.claim_by === api.user.id) return `You already asked to be ${t.name}. An organiser will approve it.`;
+    await api.update(t.id, { claim_by: api.user.id });
+    return `Sent: you asked to be ${t.name}. Once an organiser approves it, the driver and the speedrun rank are yours.`;
+  }
+
   // ---------------------------------------------------------------- League page: League badges only, both on the profile
-  let status = "", openRunner = null;
-  const draw = () => { if (PAGE === "league") drawPanel(); else drawNote(); };
+  let status = "", openRunner = null, adding = false;
+  const draw = () => { if (PAGE === "league") drawPanel(); else drawSpeedruns(); };
   function saveLeagueBadges() {
     const out = {};
     for (const p of L.P.values()) {
@@ -138,45 +157,134 @@ function swP20(pr, lvl, px, label) {
       profBase.apply(this, arguments);
       const p = openP && L.P.get(openP), head = document.querySelector("#profile .me-head");
       if (!(p && head && p.lv && SRN.size)) return;
-      // the tiles now show the title and level, so the line under the name keeps only the Speedrun stats link,
+      // the tiles show the title and level, so the line under the name keeps only the Speedrun stats link,
       // and the ladder place moves into the League tile (Panoz 2026-12-30)
       const meta = head.querySelector(".meta"), m = meta && meta.textContent.match(/ladder (\d+\w+)/), lg = lgTile(p);
       if (meta) { const a = meta.querySelector(".xlink"); meta.textContent = ""; if (a) meta.append(a); }
       const pe = head.querySelector(".me-pic .emb"); if (pe) pe.remove(); // the League tile shows the badge now
-      head.insertAdjacentHTML("afterend", tiles(Object.assign(lg, { extra: m ? `ladder ${m[1]}` : "" }), forDriver(p)));
+      head.insertAdjacentHTML("afterend", tiles(lg.xp ? Object.assign(lg, { extra: m ? `ladder ${m[1]}` : "" }) : null, forDriver(p))); // no League XP yet: "Not in the League yet"
     };
+    const allBase = renderAll;
+    renderAll = function () { const r = allBase.apply(this, arguments); try { saveLeagueBadges(); if (tally) { link(); drawPanel(); } } catch (e) { /* not ready */ } return r; };
+  }
+  // a claim started on the Speedruns page whose Discord sign-in came back here
+  async function finishClaimHere() {
+    let want = null; try { want = localStorage.getItem(WANT); } catch (e) { /* none */ }
+    if (!want || !store.user || store.demo) return;
+    try { localStorage.removeItem(WANT); } catch (e) { /* fine */ }
+    const msg = await claim({ user: store.user, players: [...L.P.values()], update: (id, patch) => store.update("players", { id }, patch) }, want);
+    setStatus(msg); refresh();
   }
 
+  // organisers only: the speedrunners who have no League driver, and the button that adds them
   function drawPanel() {
     let sec = document.getElementById("sr-panel");
+    if (!isOrg || !tally || !others.length) { if (sec) sec.remove(); return; }
     if (!sec) {
       sec = document.createElement("section"); sec.id = "sr-panel";
       (document.querySelector("section:has(#ladder-sub)") || document.querySelector("main section")).before(sec);
-      sec.addEventListener("click", e => { const c = e.target.closest("[data-runner]"); if (c) { openRunner = openRunner === c.dataset.runner ? null : c.dataset.runner; drawPanel(); } });
+      sec.addEventListener("click", e => {
+        const c = e.target.closest("[data-runner]"); if (c) { openRunner = openRunner === c.dataset.runner ? null : c.dataset.runner; drawPanel(); return; }
+        if (e.target.closest("[data-sr-add]")) addSpeedrunners();
+      });
     }
-    if (!tally) { sec.innerHTML = `<div class="sec-head"><h2>Speedrun ranks</h2><p class="sub">Preview: only you see this.</p></div><p class="xp-note">${esc(status || "Reading runs from speedrun.com…")} This takes a minute the first time.</p>`; return; }
     const r = openRunner && others.find(x => x.o.name === openRunner);
-    sec.innerHTML = `<div class="sec-head"><h2>Speedrun ranks</h2><p class="sub">Preview: only you see this, nothing is saved. Option A: this page keeps the League badges, the Speedruns page shows the stopwatches, and profiles on both show both.</p></div>` +
-      `<div class="card"><div class="sr-org"><div><h3 class="h3">Organiser · Speedrunners not in the League yet</h3><p class="sub">${others.length} people with runs on speedrun.com have no League driver. Added as unclaimed, speedrun-only drivers, they'd get their rank now and could claim themselves with Discord. Click one to see their profile.</p></div>` +
-      `<button class="btn" disabled title="Works once this is installed">Add ${others.length} speedrunners</button></div>` +
-      `<div class="sr-chips">${others.map(x => `<button type="button" class="sr-chip${openRunner === x.o.name ? " on" : ""}" data-runner="${esc(x.o.name)}">${swP20(x.pr, x.lvl, 30)}<b>${esc(x.o.name)}</b><small>${x.o.runs} run${x.o.runs === 1 ? "" : "s"}</small></button>`).join("")}</div>` +
+    sec.innerHTML = `<div class="card"><div class="sr-org"><div><h3 class="h3">Organiser · Speedrunners not in the League yet</h3><p class="sub">${others.length} ${others.length === 1 ? "person" : "people"} with runs on speedrun.com ${others.length === 1 ? "has" : "have"} no League driver. Added, they become unclaimed drivers with their speedrun rank, stay off the ladder until they race, and can claim themselves with Discord. Click one to see their profile.</p></div>` +
+      `<button class="btn" data-sr-add${adding ? " disabled" : ""}>${adding ? "Adding…" : `Add ${others.length} speedrunner${others.length === 1 ? "" : "s"}`}</button></div>` +
+      `<div class="sr-chips">${others.map(x => `<button type="button" class="sr-chip${openRunner === x.o.name ? " on" : ""}" data-runner="${esc(x.o.name)}">${swP20(x.pr, x.lvl, 30, esc(srLabel(x)))}<b>${esc(x.o.name)}</b><small>${x.o.runs} run${x.o.runs === 1 ? "" : "s"}</small></button>`).join("")}</div>` +
       (r ? `<div class="card sr-ghost"><div class="me-head"><span class="me-pic"><span class="av" style="background:${colour(r.o.name)}">${esc(r.o.name[0].toUpperCase())}</span></span><div>` +
-        `<h3 class="h3">${esc(r.o.name)}</h3><div class="mini"><span class="sr-tag">Speedrun-only</span> · not claimed yet · no League races</div>` +
-        `<div class="sr-rank"><span class="sr-big">${swP20(r.pr, r.lvl, 52)}</span><div><b>${srLabel(r)}</b><small>${r.xp.toLocaleString()} speedrun XP · ${r.o.runs} runs · ${r.o.pbs} PBs · ${r.o.top3b} top 3s · ${r.o.wrsb} WRs</small>` +
-        `<span class="sr-bar"><i style="width:${pct(r)}%;background:${srColour(r)}"></i></span></div></div></div>` +
-        `<div class="sr-ghost-btns"><a class="xlink" href="index.html#player=${encodeURIComponent(r.o.name)}">🏁 Speedrun stats →</a><button class="btn sr-discord" disabled>Is this you? Claim with Discord</button></div></div></div>` : "") +
-      `</div><h3 class="h3" style="margin:18px 0 6px">Speedrun prestiges</h3><div class="sr-guide">${[...Array(22).keys()].map(i => `<div>${swP20(i, i ? 60 : 42, 52)}<span>${i === 21 ? "Master" : i ? `P${i} ${SR_P20[i][0]}` : "Levels 1–60"}</span></div>`).join("")}</div>`;
+        `<h3 class="h3">${esc(r.o.name)}</h3><div class="mini"><span class="sr-tag">Speedrun-only</span> · not added yet</div>${tiles(null, r)}</div></div>` +
+        `<div class="sr-ghost-btns"><a class="xlink" href="index.html#player=${encodeURIComponent(r.o.name)}">🏁 Speedrun stats →</a></div></div>` : "") + `</div>`;
+  }
+  async function addSpeedrunners() {
+    if (adding || !others.length) return;
+    if (!confirm(`Add ${others.length} speedrunners as unclaimed League drivers? They stay off the ladder until they race.`)) return;
+    adding = true; drawPanel();
+    try { await store.insert("players", others.map(x => ({ name: x.o.name, src_name: x.o.name }))); setStatus(`Added ${others.length} speedrunners.`); openRunner = null; await refresh(); }
+    catch (e) { setStatus("Couldn't add them: " + e.message, true); }
+    adding = false; drawPanel();
   }
 
-
   // ---------------------------------------------------------------- Speedruns page: stopwatches only, both on the driver card
-  function drawNote() {
+  // the League's sign-in and drivers, read straight from the League's database (no League page needed)
+  const SB = { sb: null, user: null, players: [], ready: false, msg: "" };
+  async function sbInit() {
+    if (!window.supabase || !CFG_.supabaseUrl) return;
+    SB.sb = window.supabase.createClient(CFG_.supabaseUrl, CFG_.supabaseKey);
+    const { data } = await SB.sb.auth.getSession();
+    const setU = s => { const u = s && s.user, m = (u && u.user_metadata) || {}; SB.user = u ? { id: u.id, name: (m.custom_claims && m.custom_claims.global_name) || m.full_name || m.name || "driver" } : null; };
+    setU(data.session);
+    SB.sb.auth.onAuthStateChange((_e, s) => { const was = SB.user && SB.user.id; setU(s); if ((SB.user && SB.user.id) !== was) sbLoad().then(sbAfterSignIn); });
+    await sbLoad(); await sbAfterSignIn();
+  }
+  async function sbLoad() {
+    if (!SB.sb) return;
+    const { data, error } = await SB.sb.from("players").select("id,name,src_name,user_id,claim_by,hidden");
+    if (!error) { SB.players = data || []; SB.ready = true; }
+    redraw();
+  }
+  async function sbAfterSignIn() {
+    let want = null; try { want = localStorage.getItem(WANT); } catch (e) { /* none */ }
+    if (!want || !SB.user) return;
+    try { localStorage.removeItem(WANT); } catch (e) { /* fine */ }
+    await doClaim(want);
+  }
+  const sbApi = () => ({ user: SB.user, players: SB.players, update: async (id, patch) => { const { error } = await SB.sb.from("players").update(patch).eq("id", id); if (error) throw new Error(error.message); } });
+  async function doClaim(name) {
+    if (!SB.user) return signIn(name);
+    try { SB.msg = await claim(sbApi(), name); } catch (e) { SB.msg = "Couldn't send it: " + e.message; }
+    await sbLoad();
+  }
+  function signIn(name) {
+    try { if (name) localStorage.setItem(WANT, name); } catch (e) { /* fine */ }
+    // back to this page after Discord; if the database only allows the League page, the claim finishes there
+    SB.sb.auth.signInWithOAuth({ provider: "discord", options: { redirectTo: location.origin + location.pathname + location.search } });
+  }
+  const myDriver = () => SB.user && SB.players.find(p => !p.hidden && p.user_id === SB.user.id);
+  const myAsk = () => SB.user && SB.players.find(p => !p.hidden && !p.user_id && p.claim_by === SB.user.id);
+  function redraw() { drawSpeedruns(); const c = document.querySelector("#card .rk-tiles"); if (c) { const p = document.getElementById("pick"); if (p) renderCard(p.value); } }
+
+  function drawSpeedruns() {
+    const sec = document.getElementById("standings"); if (!sec) return;
     let n = document.getElementById("sr-note");
-    if (!n) { n = document.createElement("div"); n.id = "sr-note"; const sec = document.getElementById("standings"); if (sec) sec.prepend(n); }
-    n.innerHTML = `<p class="sub">${tally ? "Speedrun ranks preview: only you see this." : esc_(status || "Reading runs from speedrun.com…") + " (speedrun ranks preview, a minute the first time)"}</p>` +
-      // claiming option A: the same "link your name" box as the League's
-      `<div class="card sr-link"><h3 class="h3">Link your speedrun.com name</h3><p class="sub">Sign in with Discord and pick your speedrun.com name, so your runs, your speedrun rank and your League driver are one account. An organiser approves it first.</p>` +
-      `<div class="row"><button type="button" class="btn sr-discord" disabled title="Works once this is installed">Sign in with Discord</button></div></div>`;
+    if (!n) {
+      n = document.createElement("div"); n.id = "sr-note"; sec.prepend(n);
+      n.addEventListener("click", e => {
+        const b = e.target.closest("[data-sr]"); if (!b) return;
+        if (b.dataset.sr === "signin") signIn();
+        if (b.dataset.sr === "claim") { const v = document.getElementById("sr-pick"); if (v) doClaim(v.value); }
+        if (b.dataset.sr === "cancel") { const a = myAsk(); if (a) sbApi().update(a.id, { claim_by: null }).then(() => { SB.msg = ""; return sbLoad(); }); }
+        if (b.dataset.sr === "signout") SB.sb.auth.signOut();
+      });
+    }
+    let box = "";
+    // claiming option A: the same "link your name" box as the League's, until you're linked
+    const mine = myDriver(), ask = myAsk(), linked = mine && mine.src_name && SRN.has(same(mine.src_name));
+    if (SB.sb && SB.ready && !linked) {
+      if (!SB.user) box = `<div class="card sr-link"><h3 class="h3">Link your speedrun.com name</h3><p class="sub">Sign in with Discord and pick your speedrun.com name, so your runs, your speedrun rank and your League driver are one account. An organiser approves it first.</p>` +
+        `<div class="row"><button type="button" class="btn sr-discord" data-sr="signin">Sign in with Discord</button></div></div>`;
+      else if (ask) box = `<div class="card sr-link"><h3 class="h3">Waiting for an organiser</h3><p class="sub">You asked to be <b>${esc_(ask.name)}</b>. Once an organiser approves it, the driver and the speedrun rank are yours.</p>` +
+        `<div class="row"><button type="button" class="btn ghost" data-sr="cancel">Cancel the request</button></div></div>`;
+      else {
+        const names = mine ? [...SRN.values()].map(s => s.o.name) : SB.players.filter(p => !p.hidden && !p.user_id && !p.claim_by && SRN.has(same(p.src_name || p.name))).map(p => p.src_name || p.name);
+        names.sort((x, y) => x.localeCompare(y));
+        box = `<div class="card sr-link"><h3 class="h3">Link your speedrun.com name</h3><p class="sub">Signed in as <b>${esc_(SB.user.name)}</b>. ${mine ? `Pick your speedrun.com name to link it to your driver <b>${esc_(mine.name)}</b>.` : "Pick your speedrun.com name. An organiser approves it first."}</p>` +
+          (names.length ? `<div class="row"><label>I'm <select id="sr-pick">${names.map(x => `<option>${esc_(x)}</option>`).join("")}</select></label><button type="button" class="btn" data-sr="claim">${mine ? "Link it" : "That's me, ask an organiser"}</button>` +
+            `<button type="button" class="btn ghost" data-sr="signout">Sign out</button></div>` : `<p class="mini">No speedrun names are free to claim yet. An organiser adds the speedrunners on the League page.</p>`) + `</div>`;
+      }
+    }
+    n.innerHTML = (tally ? "" : `<p class="sub">${esc_(status || "Reading runs from speedrun.com for the speedrun ranks…")} (a minute the first time)</p>`) +
+      (SB.msg ? `<p class="sr-msg">${esc_(SB.msg)}</p>` : "") + box;
+    drawHow();
+  }
+  // how speedrun ranks work, under the standings
+  function drawHow() {
+    const st = document.getElementById("standings"); if (!st || document.getElementById("sr-how")) return;
+    st.insertAdjacentHTML("beforeend", `<details id="sr-how" class="card"><summary><b>How speedrun ranks work</b> <span class="mini">· the stopwatch next to each runner</span></summary>` +
+      `<p class="sub">Every verified run on speedrun.com, in every game, earns speedrun XP, scored as it stood on the day it was set: <b>+50</b> for the run, <b>+100</b> if it was a new personal best, <b>+250</b> if it was top 3 on its board and <b>+500</b> if it was a world record. ` +
+      `Top 3 and WR points only count when the run beat someone else's time. Losing a record later doesn't take XP away.</p>` +
+      `<p class="sub">60 levels make a speedrun prestige, and every 15,000 XP is one prestige. After P20 comes Master. Hover a stopwatch to see its rank. The League has its own levels and badges.</p>` +
+      `<div class="sr-guide">${[...Array(22).keys()].map(i => `<div>${swP20(i, i ? 60 : 42, 52, i === 21 ? "Master" : i ? `P${i} ${SR_P20[i][0]}` : "Levels 1-60")}<span>${i === 21 ? "Master" : i ? `P${i} ${SR_P20[i][0]}` : "Levels 1–60"}</span></div>`).join("")}</div></details>`);
   }
   const slot = (name, px, keep) => { const s = SRN.get(same(name));
     return s ? `<span class="sw-slot">${swP20(s.pr, s.lvl, px, esc_(srLabel(s)))}</span>` : keep ? `<span class="sw-slot" style="width:${px}px" aria-hidden="true"></span>` : ""; };
@@ -191,19 +299,27 @@ function swP20(pr, lvl, px, label) {
     if (!SRN.size) return;
     // standings: every row gets a slot, so names stay lined up
     for (const td of document.querySelectorAll("#standings-table td.who")) { const b = td.querySelector("button[data-player]"), a = td.querySelector(".av");
-      if (b && a && !td.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 44, true)); paint(b); }
+      if (b && a && !td.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 44, true)); if (b) paint(b); }
     for (const pn of document.querySelectorAll("#podium .pod-name")) { const b = pn.querySelector("button[data-player]");
-      if (b && !pn.querySelector(".sw-slot")) b.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 30)); paint(b); }
+      if (b && !pn.querySelector(".sw-slot")) b.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 30)); if (b) paint(b); }
     for (const pd of document.querySelectorAll("#latest-hero .pd")) { const b = pd.querySelector("button[data-player]"), a = pd.querySelector(".av");
-      if (b && a && !pd.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player.split(" & ")[0], 40)); paint(b, b.dataset.player.split(" & ")[0]); }
+      if (b && a && !pd.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player.split(" & ")[0], 40)); if (b) paint(b, b.dataset.player.split(" & ")[0]); }
     const pick = document.getElementById("pick"), head = document.querySelector("#card .card-head");
     if (pick && head && !document.querySelector("#card .rk-tiles")) {
       const name = pick.value, s = SRN.get(same(name));
       let lg = null; try { lg = (JSON.parse(localStorage.getItem(LGCACHE) || "{}"))[same(name)]; } catch (e) { /* none */ }
-      // claiming option B: the button on the runner's own card (works once installed)
-      const claim = lg && lg.claimed ? "" : `<div class="claimrow"><span class="sr-tag">Not claimed yet</span><div><b>Is this you?</b><small>Sign in with Discord and ask to claim this name. An organiser approves it.</small></div>` +
-        `<button type="button" class="btn sr-discord" disabled title="Works once this is installed">Claim with Discord</button></div>`;
-      head.insertAdjacentHTML("afterend", claim + tiles(lg, s));
+      const d = SB.ready ? findDriver(SB.players, name) : null;
+      // a League driver whose badge this browser hasn't loaded yet: point to their League profile
+      if (!lg && d) lg = { link: true };
+      // claiming option B: the button on the runner's own card, for drivers nobody has claimed
+      let claimRow = "";
+      if (d && !d.user_id && !(myDriver() && myDriver().id === d.id)) {
+        claimRow = SB.user && d.claim_by === SB.user.id
+          ? `<div class="claimrow wait"><span class="sr-tag">Waiting</span><div><b>You asked to be this runner</b><small>An organiser will approve it soon.</small></div></div>`
+          : `<div class="claimrow"><span class="sr-tag">Not claimed yet</span><div><b>Is this you?</b><small>${SB.user ? "Ask to claim this name. An organiser approves it." : "Sign in with Discord and ask to claim this name. An organiser approves it."}</small></div>` +
+            `<button type="button" class="btn sr-discord" data-sr-claim="${esc_(name)}">${SB.user ? "Claim this name" : "Claim with Discord"}</button></div>`;
+      }
+      head.insertAdjacentHTML("afterend", claimRow + tiles(lg, s, name));
       const h3 = head.querySelector("h3"); if (h3 && s && s.pr) { h3.dataset.player = name; paint(h3); }
     }
   }
@@ -212,6 +328,7 @@ function swP20(pr, lvl, px, label) {
       const base = window[f]; if (typeof base !== "function") continue;
       window[f] = function () { const r = base.apply(this, arguments); decorate(); return r; };
     }
+    document.addEventListener("click", e => { const b = e.target.closest("[data-sr-claim]"); if (b) { b.disabled = true; doClaim(b.dataset.srClaim); } });
   }
 
   const st = document.createElement("style");
@@ -260,6 +377,7 @@ function swP20(pr, lvl, px, label) {
     .rk-tile .emb, .rk-tile .swb { flex: none; padding: 0 4px; }
     .claimrow { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #5865f222; border: 1px solid #5865f288; }
     .claimrow small { display: block; opacity: .8; } .claimrow .sr-tag, .claimrow .btn { white-space: nowrap; flex: none; } .claimrow .btn { margin-left: auto; } .sr-link { margin: 0 0 16px; } .sr-link .sub { margin: 4px 0 10px; }
+    .sr-msg { background: #ffffff10; border-left: 3px solid var(--yellow); padding: 8px 12px; border-radius: 6px; } #sr-how { margin-top: 16px; } #sr-how summary { cursor: pointer; } #sr-how .sub { margin: 10px 0; } .claimrow.wait { background: #ffffff0a; border-color: #ffffff33; }
     .sr-tile .sr-rank { margin: 4px 0; } .sr-big.lg { padding: 0 6px; } #sr-note { margin: 0 0 8px; }
     .sr-rank { display: flex; align-items: center; gap: 16px; margin: 8px 0 4px; } .sr-big { padding: 6px 12px 0; flex: none; }
     .sr-rank b { font: 800 17px var(--display); } .sr-rank small { display: block; color: var(--dim); }
@@ -304,16 +422,17 @@ function swP20(pr, lvl, px, label) {
     leagueHooks();
     const ready = setInterval(() => {
       if (typeof L === "undefined" || !L || !L.P || !L.P.size || !document.querySelector("#ladder-table tr")) return;
-      clearInterval(ready); saveLeagueBadges(); drawPanel();
-      loadAll().then(() => { link(); renderAll(); drawPanel(); }).catch(e => { status = "Couldn't read speedrun.com: " + e.message; drawPanel(); });
+      clearInterval(ready); saveLeagueBadges(); finishClaimHere().catch(e => setStatus("Couldn't send the claim: " + e.message, true));
+      loadAll().then(() => { link(); renderAll(); drawPanel(); }).catch(e => { status = "Couldn't read speedrun.com: " + e.message; });
     }, 400);
   } else {
     speedrunHooks();
+    sbInit().catch(() => { /* the claim boxes just don't show */ });
     const ready = setInterval(() => {
       if (typeof table === "undefined" || !table.length || !document.querySelector("#standings-table td.who")) return;
-      clearInterval(ready); drawNote();
-      loadAll().then(() => { link(); drawNote(); renderStandings(); renderBanner(); const p = document.getElementById("pick"); if (p) renderCard(p.value); })
-        .catch(e => { status = "Couldn't read speedrun.com: " + e.message; drawNote(); });
+      clearInterval(ready); drawSpeedruns();
+      loadAll().then(() => { link(); drawSpeedruns(); renderStandings(); renderBanner(); const p = document.getElementById("pick"); if (p) renderCard(p.value); })
+        .catch(e => { status = "Couldn't read speedrun.com: " + e.message; drawSpeedruns(); });
     }, 400);
   }
 })();
