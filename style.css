@@ -105,12 +105,19 @@ tr.crew td.who { color: var(--yellow); }
 .feed-row .what small { color: var(--dim); }
 .feed-row .tm { font-variant-numeric: tabular-nums; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
 
-.fg { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.fg { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
 .fg-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; }
 .fg-card h3 { margin: 0 0 4px; font: 700 20px var(--display); text-transform: uppercase; letter-spacing: .03em; }
 .fg-line { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .fg-line.crew { color: var(--yellow); }
 .fg-line .tm { font-variant-numeric: tabular-nums; }
+/* names fit: long names end in "…" (full name on hover), the crew logo never runs into the time (Panoz 2026-12-30) */
+.fg-card h3 { display: grid; gap: 2px; line-height: 1.1; } .fg-card h3 .place { font: 700 12px var(--body); letter-spacing: .06em; color: var(--dim); }
+.fg-line .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fg-line .who .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fg-line .who .av { flex: none; } .fg-line .who .crewbadge { display: none; } /* crew names are already yellow */
+.fg-line { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 6px; } .fg-card { padding: 12px; }
+.fg-line .tm { white-space: nowrap; padding-left: 6px; }
 .none { color: var(--dim); font-size: 14px; }
 
 .foot { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); padding-top: 14px; }

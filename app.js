@@ -342,8 +342,8 @@ function renderLatest(raw) {
   $("feed").innerHTML = rows.join("") || `<div class="feed-row"><span class="none">No runs.</span></div>`;
 }
 function renderFull() {
-  $("fg").innerHTML = fullBoards.map(b => `<div class="fg-card"><h3>${esc(b.catName)} <span class="place">points ×${b.mult}</span></h3>` +
-    (b.runs.slice(0, 5).map(r => `<div class="fg-line${isCrew(r.name) ? " crew" : ""}"><span>${placeMark(r.place)}</span><span class="who">${av(r.name.split(" & ")[0])}${esc(r.name)}${crewTag(r.name)}</span><b class="tm">${T(r.time)}</b></div>`).join("") ||
+  $("fg").innerHTML = fullBoards.map(b => `<div class="fg-card"><h3>${esc(b.catName)}<span class="place">points ×${b.mult}</span></h3>` +
+    (b.runs.slice(0, 5).map(r => `<div class="fg-line${isCrew(r.name) ? " crew" : ""}"><span>${placeMark(r.place)}</span><span class="who">${av(r.name.split(" & ")[0])}<span class="nm" title="${esc(r.name)}">${esc(r.name)}</span>${crewTag(r.name)}</span><b class="tm">${T(r.time)}</b></div>`).join("") ||
       `<span class="none">No runs yet.</span>`) + `</div>`).join("");
 }
 
