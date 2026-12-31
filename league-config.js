@@ -40,6 +40,15 @@ window.LEAGUE = {
       cars: ["Audi TT", "Aston Martin DB7", "Mini Cooper", "New Beetle", "VW Dune Buggy", "London Cab", "Land Rover", "Freightliner", "Ford F-350", "Double-decker Bus", "City Bus",
         "Mustang GT", "Mustang Fastback", "Cadillac Eldorado", "Panoz Roadster", "Panoz GTR-1"],
     },
+    // Midtown Madness World (mmworld.cc, Panoz 2026-12-31): the browser remake of MM2 with Chicago added.
+    // Its races and cars are MM2's (raceList filled in below); no Madness HUD, so races go in with Report a race.
+    mmw: {
+      short: "MMW", name: "Midtown Madness World", place: "City",
+      cities: ["San Francisco", "London", "Chicago", "Other"],
+      modes: ["Circuit", "Checkpoint", "Blitz", "Cops & Robbers"],
+      raceList: {},
+      cars: [],
+    },
     mtm1: {
       short: "MTM1", name: "Monster Truck Madness", place: "Track",
       cities: ["B.C. Place", "Indiana State Fairgrounds", "RCA Dome", "Tacoma Dome", "Trans World Dome", "A Crazy Eight", "Canyon Adventure", "Mud Pies",
@@ -83,3 +92,7 @@ window.LEAGUE = {
   // a driver needs this many counted races before they get a place on the rating ladder
   ladderMinRaces: 3,
 };
+// MMW uses MM2's San Francisco and London races and cars, and MM1's Chicago races
+(function (L) { const w = L.games.mmw, m2 = L.games.mm2; if (!w || !m2) return;
+  w.raceList = Object.assign({}, m2.raceList, L.raceList && L.raceList.Chicago ? { Chicago: L.raceList.Chicago } : {});
+  w.cars = m2.cars.slice(); })(window.LEAGUE);

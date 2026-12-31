@@ -108,3 +108,14 @@ body[data-look="mcm2"] #latest-hero { background: linear-gradient(160deg, #1d55d
 body[data-look="mcm2"] #city-sign { background: #ff6a1a; color: #fff; outline-color: #fff; }
 /* MTM1 and MTM2 have light grey headers: the signed-in name in dark text so it can be read */
 body[data-look="mtm1"] .site-head .account .mini, body[data-look="mtm2"] .site-head .account .mini, body[data-look="mtm1"] .site-head .account a, body[data-look="mtm2"] .site-head .account a { color: #111; }
+
+/* ===== MMW: Midtown Madness World banner look, blurred windows + Big Ben, glassy blue header, yellow-orange titles (Panoz 2026-12-31, option A) ===== */
+body[data-look="mmw"] { background: linear-gradient(rgba(6,14,50,.72), rgba(6,10,40,.9)), url(img/mmw-bg.jpg) center/cover fixed; }
+body[data-look="mmw"] .site-head { background: linear-gradient(180deg, rgba(70,110,220,.85), rgba(20,40,120,.9)); border-bottom: 3px solid #ffd000; box-shadow: 0 0 18px rgba(255,170,0,.5); padding-bottom: 10px; }
+body[data-look="mmw"] .brand b { font: italic 900 clamp(28px, 5vw, 44px)/1 "Barlow Condensed", sans-serif; background: linear-gradient(180deg, #fff7a0, #ffd200 45%, #ff7a00); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1.5px #000; }
+body[data-look="mmw"] nav a { font: 800 15px "Barlow Condensed", sans-serif; letter-spacing: .06em; color: #fff; text-shadow: 1px 1px 0 #000; }
+body[data-look="mmw"] section { --panel: rgba(8,16,60,.82); --line: #7fa6ff; --dim: #b8c8ff; background: rgba(8,16,60,.82); border: 2px solid #7fa6ff; box-shadow: inset 0 0 30px rgba(120,160,255,.25); clip-path: none; border-radius: 4px; }
+body[data-look="mmw"] .sec-head h2 { font: italic 900 clamp(28px, 4vw, 38px)/1 "Barlow Condensed", sans-serif; background: linear-gradient(180deg, #fff7a0, #ffd200 45%, #ff6a00); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1.5px #000; text-transform: uppercase; transform: none; text-shadow: none; }
+body[data-look="mmw"] .seg button[aria-pressed="true"], body[data-look="mmw"] .tabs button[aria-selected="true"] { background: linear-gradient(180deg, #ffe25a, #ffb000); color: #000; }
+body[data-look="mmw"] #latest-hero { background: linear-gradient(160deg, #ff8a10, #c2400a); border-color: #ffd200; }
+body[data-look="mmw"] #city-sign { background: #ffd200; color: #000; }

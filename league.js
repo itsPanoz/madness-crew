@@ -962,7 +962,7 @@ const sentAt = r => (!r.imported && Date.parse(r.created_at)) || r.at;
 const bySent = () => L.races.slice().sort((a, b) => sentAt(b) - sentAt(a));
 // the new looks (Robby 2026-12-23): the page wears the picked game's look (look.css), a street sign with
 // that game's city or track, and a big banner with its latest counted race above the ladder
-const LOOK_SIGN = { mm1: "Chicago", mm2: "San Francisco", mtm1: "Tacoma Dome", mtm2: "Voodoo Island" };
+const LOOK_SIGN = { mm1: "Chicago", mm2: "San Francisco", mmw: "San Francisco · London · Chicago", mtm1: "Tacoma Dome", mtm2: "Voodoo Island" };
 function renderLook() {
   document.body.dataset.look = curGame;
   const sign = $("city-sign");
@@ -1189,8 +1189,8 @@ const MTM2_TRUCKS = [
   ["mtm2_thunmtm", "The Thunder MTM-1"]];
 for (const [id, name] of MTM1_TRUCKS.concat(MTM2_TRUCKS)) CAR_NAMES[id] = name;
 const TRUCK_LISTS = { mtm1: MTM1_TRUCKS.map(([id]) => [id, 1]), mtm2: MTM2_TRUCKS.map(([id]) => [id, 1]) };
-const carListFor = g => g === "mm2" ? MM2_CAR_LIST : TRUCK_LISTS[g] || CAR_LIST;
-const hasPicker = g => g === "mm1" || g === "mm2" || !!TRUCK_LISTS[g];
+const carListFor = g => g === "mm2" || g === "mmw" ? MM2_CAR_LIST : TRUCK_LISTS[g] || CAR_LIST; // MMW has MM2's cars
+const hasPicker = g => g === "mm1" || g === "mm2" || g === "mmw" || !!TRUCK_LISTS[g];
 const carGame = car => { const m = String(car).match(/^(mm2|mtm1|mtm2)_/); return m ? m[1] : "mm1"; };
 const paintLabel = (model, k) => { const n = (PAINT_NAMES[model] || [])[k]; return `Paint ${k + 1}${n && n !== String(k + 1) && n !== String(k) ? " · " + n : ""}`; };
 // MM2 cars typed in by name before there were pictures: they show that car's first paint
@@ -1397,7 +1397,7 @@ function rivalHtml(p) {
 
 // the rivalry page (Robby 2026-12-22, option B): every race two drivers had together, W or L, streaks, by game
 let rivalB = null, rivalGame = "all";
-const RIVAL_GAMES = [["all", "All games"], ["mm1", "MM1"], ["mm2", "MM2"], ["mtm1", "MTM1"], ["mtm2", "MTM2"]];
+const RIVAL_GAMES = [["all", "All games"], ...GKEYS.map(k => [k, GAMES[k].short])];
 const inRivalGame = (r, g) => g === "all" || gameOf(r) === g;
 function rivalryHtml(a, b) {
   const both = L.races.filter(r => r.counted && r.results.some(x => x.player_id === a.id) && r.results.some(x => x.player_id === b.id));
