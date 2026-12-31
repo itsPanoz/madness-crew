@@ -665,3 +665,43 @@ svg.emb { cursor: help; }
 .emb.t0.lt3 { animation: e-glow 4.5s ease-in-out infinite; }
 .emb.t0.lt4 { animation: e-glow 3.5s ease-in-out infinite; }
 .emb.t0.lt5 { animation: e-glow 2.6s ease-in-out infinite; }
+
+/* ---- All games (Panoz 2026-12-31): Madness Crew trophies. Podium: rays + sparkles + shine; rows: sparkles + shine */
+.game-logos .all-btn { font: 900 14px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: #10142a; border: 2px solid #000; padding: 8px 12px; line-height: 1.1; }
+#allgames .sec-head { flex-wrap: wrap; }
+.ccup { position: relative; display: inline-block; vertical-align: middle; line-height: 0; isolation: isolate; --c: #ffd21a; }
+.ccup.c2 { --c: #e6ecf5; } .ccup.c3 { --c: #e08a4a; }
+.ccup img { display: block; height: 96px; width: auto; filter: drop-shadow(0 0 5px var(--c)); }
+.ccup.sm { margin-right: 5px; }
+.ccup.sm img { height: 22px; filter: drop-shadow(0 0 2px var(--c)); }
+.ccup .glint { position: absolute; inset: 0; -webkit-mask: var(--m) center/contain no-repeat; mask: var(--m) center/contain no-repeat;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.85) 50%, transparent 65%) -150% 0/250% 100% no-repeat; animation: ccSweep 4s ease-in-out infinite; }
+.ccup.c2 .glint { animation-delay: .3s; } .ccup.c3 .glint { animation-delay: .6s; }
+.ccup .sp { position: absolute; width: 16%; aspect-ratio: 1; background: #fff; opacity: 0; pointer-events: none;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: ccTw 1.8s ease-in-out infinite; }
+.ccup .sp:nth-of-type(2) { left: -6%; top: 10%; } .ccup .sp:nth-of-type(3) { right: -6%; top: 22%; animation-delay: .6s; } .ccup .sp:nth-of-type(4) { left: 30%; top: -8%; width: 11%; animation-delay: 1.2s; }
+.ccup.sm .sp { width: 40%; } .ccup.sm .sp:nth-of-type(4) { width: 30%; }
+.ccup.c2 .sp { animation-duration: 2.4s; } .ccup.c3 .sp { animation-duration: 3s; }
+.ccup .rays { position: absolute; left: 50%; top: 38%; width: 170%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: -1;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c) 55%, transparent) 0 8deg, transparent 8deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); animation: ccSpin 9s linear infinite; }
+.ccup.c2 .rays { animation-duration: 14s; opacity: .75; } .ccup.c3 .rays { animation-duration: 18s; opacity: .55; }
+.ccup.c1:not(.sm) img { animation: ccHop 2.4s ease-in-out infinite; }
+.lga-c.zero { opacity: .35; } .lga-c.zero .ccup > i { display: none; }
+@keyframes ccSweep { 0%, 55% { background-position: -150% 0; } 85%, 100% { background-position: 150% 0; } }
+@keyframes ccTw { 0%, 100% { transform: scale(.2) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+@keyframes ccSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes ccHop { 0%, 70%, 100% { transform: translateY(0) rotate(0); } 78% { transform: translateY(-8%) rotate(-5deg); } 86% { transform: translateY(0) rotate(4deg); } 93% { transform: rotate(-2deg); } }
+@media (prefers-reduced-motion: reduce) { .ccup *, .ccup img { animation: none !important; } }
+.lga-pod { display: flex; justify-content: center; align-items: flex-end; gap: 28px; margin: 18px 0 14px; flex-wrap: wrap; }
+.lga-pod:empty { display: none; }
+.lga-step { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 210px; padding: 26px 10px 12px; border-radius: 10px; background: rgba(0,0,0,.35); overflow: hidden; text-align: center; }
+.lga-step.s1 { padding-top: 36px; order: 0; } .lga-step.s1 .ccup img { height: 120px; }
+.lga-step button { background: none; border: 0; font: 800 20px var(--display, system-ui); color: #fff; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lga-step small { color: #b8c6ff; font-weight: 700; }
+#lga-table th.on { color: #ffd84a; }
+#lga-table td.lga-c { white-space: nowrap; font-weight: 800; }
+#lga-table .lga-hi { color: #ffd84a; font-weight: 800; }
+.lga-chips { white-space: nowrap; }
+.lga-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; margin-right: 5px; border-radius: 6px; background: rgba(255,255,255,.08); font-weight: 700; font-size: 13px; }
+.lga-chip img { height: 16px; width: auto; }

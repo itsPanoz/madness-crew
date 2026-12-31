@@ -35,6 +35,24 @@
   <p class="status" id="status" role="status">Loading the league…</p>
   <div class="demo-note" id="demo-note" hidden></div>
 
+  <section id="allgames" hidden>
+    <div class="sec-head">
+      <h2>All games</h2>
+      <p class="sub" id="lga-sub"></p>
+      <div class="seg" role="group" aria-label="All games: which games">
+        <button type="button" data-lgav="all" aria-pressed="true">Overall</button>
+        <button type="button" data-lgav="race" aria-pressed="false">Racing</button>
+        <button type="button" data-lgav="cnr" aria-pressed="false">C&amp;R &amp; Rumbles</button>
+      </div>
+      <div class="seg" role="group" aria-label="All games: sort by">
+        <button type="button" data-lgas="wins" aria-pressed="true">Most wins</button>
+        <button type="button" data-lgas="pct" aria-pressed="false">Best win %</button>
+      </div>
+    </div>
+    <div id="lga-pod" class="lga-pod"></div>
+    <div class="tw"><table id="lga-table"><tbody><tr><td class="loading">Loading…</td></tr></tbody></table></div>
+  </section>
+
   <section id="me" hidden></section>
 
   <section id="how">

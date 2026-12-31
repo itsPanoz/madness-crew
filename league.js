@@ -540,7 +540,8 @@ function statSheet(p, s) {
 function renderLadder() {
   const min = CFG.ladderMinRaces || 3;
   // the game logos by Find a driver: the same picker as the ladder's MM1 / MM2 / MTM1 / MTM2 buttons
-  if ($("game-logos")) $("game-logos").innerHTML = GKEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="${k === curGame}" title="${esc(GAMES[k].name)}"><img src="img/games/${k}.png" alt="${esc(GAMES[k].name)}"></button>`).join("");
+  if ($("game-logos")) $("game-logos").innerHTML = GKEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="${!allMode && k === curGame}" title="${esc(GAMES[k].name)}"><img src="img/games/${k}.png" alt="${esc(GAMES[k].name)}"></button>`).join("") +
+    `<button type="button" data-game="all" class="all-btn" aria-pressed="${allMode}" title="Every game added up">All games</button>`;
   $("game-seg").innerHTML = GKEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="${k === curGame}" title="${esc(GAMES[k].name)}">${esc(GAMES[k].short)}</button>`).join("");
   for (const b of document.querySelectorAll("[data-period]")) b.setAttribute("aria-pressed", String(b.dataset.period === boardPeriod));
   const sortSeg = document.querySelector('[aria-label="Sort the ladder by"]');
@@ -1727,7 +1728,69 @@ function renderAll() {
   if (store.demo) note.innerHTML = `<b>Demo mode.</b> ${store.history ? "This is the real Madness Crew history from Challonge, so you can check it before going live. Anything you add here is just for testing." : "These drivers are crew names but the races are made up, so you can try everything."} Pick someone in <i>Try as</i> (top right) to sign up and report races; tick <i>organiser</i> to verify races and run tournaments. Changes stay in this browser only. <button type="button" class="btn ghost small" data-act="demo-reset">Reset demo</button> To go live, follow <code>LEAGUE-SETUP.md</code>.`;
   $("find-names").innerHTML = drivers().sort((a, b) => a.name.localeCompare(b.name)).map(p => `<option value="${esc(p.name)}"></option>`).join("");
   renderLook(); renderAccount(); renderMe(); prestigeCheck(); renderLadder(); renderH2H(); renderHow(); renderTourList(); renderRaces(); renderSeasons(); renderProfile(); renderRecords(); renderRanks(); renderOrganiser();
+  if (allMode) renderAllGames();
 }
+
+// ---------------------------------------------------------------- All games (Panoz 2026-12-31): 1st/2nd/3rd added up over every game,
+// with Madness Crew trophies (podium: spinning rays + sparkles, rows: sparkles + shine)
+let allMode = false, lgaView = "all", lgaSort = "wins";
+function setAllMode(on) {
+  allMode = on;
+  document.body.classList.toggle("allmode", on);
+  $("allgames").hidden = !on;
+  const u = new URL(location.href);
+  if (on) u.searchParams.set("game", "all"); else u.searchParams.delete("game");
+  history.replaceState(null, "", u.pathname + u.search + (on ? "" : u.hash));
+}
+const LGA_MIN = 10;
+const lgaCup = (n, small) => `<span class="ccup c${n}${small ? " sm" : ""}" style="--m:url(img/cup-${n}.png)">${small ? "" : '<i class="rays"></i>'}<img src="img/cup-${n}.png" alt="${ord(n)}"><i class="glint"></i><i class="sp"></i><i class="sp"></i>${n === 1 ? '<i class="sp"></i>' : ""}</span>`;
+function allGamesRows() {
+  const by = new Map();
+  for (const g of GKEYS) {
+    const lg = LG[g]; if (!lg) continue;
+    for (const [id, s] of lg.P) for (const r of s.recent || []) {
+      const c = isCnR(r.race.mode);
+      if ((lgaView === "race" && c) || (lgaView === "cnr" && !c)) continue;
+      const o = by.get(id) || by.set(id, { n: 0, c: [0, 0, 0, 0], g: {} }).get(id);
+      o.n++;
+      // a win needs 2 drivers, a 2nd or 3rd needs 3 (same as the ladder's podiums)
+      if (r.place != null && r.place <= 3 && (r.place === 1 ? r.field >= 2 : r.field >= 3)) { o.c[r.place]++; if (r.place === 1) o.g[g] = (o.g[g] || 0) + 1; }
+    }
+  }
+  return [...by].map(([id, o]) => ({ p: P(id), ...o })).filter(x => x.p && !x.p.hidden && x.n);
+}
+function renderAllGames() {
+  for (const b of document.querySelectorAll("[data-lgav]")) b.setAttribute("aria-pressed", String(b.dataset.lgav === lgaView));
+  for (const b of document.querySelectorAll("[data-lgas]")) b.setAttribute("aria-pressed", String(b.dataset.lgas === lgaSort));
+  const word = lgaView === "race" ? "races" : "games";
+  const which = lgaView === "race" ? "racing" : lgaView === "cnr" ? "Cops & Robbers and Rumbles" : "racing, Cops & Robbers and Rumbles";
+  $("lga-sub").textContent = `Every game added up (${GKEYS.map(k => GAMES[k].short).join(", ")}): ${which}. ` +
+    (lgaSort === "pct" ? `Best win %, from ${LGA_MIN} ${word} or more.` : "Most wins first, then 2nds, then 3rds.");
+  const rows = allGamesRows();
+  const byWins = (a, b) => b.c[1] - a.c[1] || b.c[2] - a.c[2] || b.c[3] - a.c[3] || a.p.name.localeCompare(b.p.name);
+  let ranked, rest = [];
+  if (lgaSort === "pct") {
+    ranked = rows.filter(x => x.n >= LGA_MIN).sort((a, b) => b.c[1] / b.n - a.c[1] / a.n || byWins(a, b));
+    rest = rows.filter(x => x.n < LGA_MIN).sort(byWins);
+  } else ranked = rows.sort(byWins);
+  const pct = (a, b) => b ? Math.round((100 * a) / b) + "%" : "–";
+  const pod = ranked.slice(0, 3).filter(x => x.c[1] || lgaSort === "pct");
+  $("lga-pod").innerHTML = pod.length === 3 ? [1, 0, 2].map(i => { const x = pod[i];
+    return `<div class="lga-step s${i + 1}">${lgaCup(i + 1)}<button type="button" data-act="profile" data-id="${x.p.id}"${nameStyle(x.p)}>${esc(x.p.name)}</button>` +
+      `<small>${lgaSort === "pct" ? pct(x.c[1], x.n) + " wins" : x.c[1] + " win" + (x.c[1] === 1 ? "" : "s")} · ${x.n} ${word}</small></div>`; }).join("") : "";
+  const cell = (x, n) => `<td class="num lga-c${x.c[n] ? "" : " zero"}">${lgaCup(n, true)}${x.c[n]}</td>`;
+  const chips = x => GKEYS.filter(g => x.g[g]).map(g => `<span class="lga-chip" title="${x.g[g]} win${x.g[g] === 1 ? "" : "s"} in ${esc(GAMES[g].name)}"><img src="img/games/${g}.png" alt="${esc(GAMES[g].short)}">${x.g[g]}</span>`).join("");
+  const row = (x, i) => `<tr class="lrow${isCrew(x.p) ? " crew" : ""}${me && x.p.id === me.id ? " mine" : ""}"><td class="rank">${i == null ? "–" : i + 1}</td><td>${who(x.p)}</td>` +
+    cell(x, 1) + cell(x, 2) + cell(x, 3) + `<td class="num">${x.n}</td><td class="num${lgaSort === "pct" ? " lga-hi" : ""}">${pct(x.c[1], x.n)}</td><td class="num">${pct(x.c[1] + x.c[2] + x.c[3], x.n)}</td><td class="lga-chips">${chips(x)}</td></tr>`;
+  let h = `<thead><tr><th>#</th><th>Driver</th><th class="num${lgaSort === "wins" ? " on" : ""}">1st</th><th class="num">2nd</th><th class="num">3rd</th><th class="num">${word === "races" ? "Races" : "Games"}</th>` +
+    `<th class="num${lgaSort === "pct" ? " on" : ""}">Win %</th><th class="num" title="1st, 2nd or 3rd">Podium %</th><th>Wins by game</th></tr></thead><tbody>`;
+  h += ranked.map((x, i) => row(x, i)).join("");
+  if (rest.length) h += `<tr class="divider"><td colspan="9">Fewer than ${LGA_MIN} ${word}</td></tr>` + rest.map(x => row(x, null)).join("");
+  if (!rows.length) h += `<tr><td colspan="9" class="loading">No ${word} yet.</td></tr>`;
+  $("lga-table").innerHTML = h + "</tbody>";
+}
+for (const b of document.querySelectorAll("[data-lgav]")) b.addEventListener("click", () => { lgaView = b.dataset.lgav; renderAllGames(); });
+for (const b of document.querySelectorAll("[data-lgas]")) b.addEventListener("click", () => { lgaSort = b.dataset.lgas; renderAllGames(); });
 
 // ---------------------------------------------------------------- dialogs
 
@@ -2146,7 +2209,7 @@ document.addEventListener("click", e => {
     case "rival": rivalB = id; rivalGame = "all"; renderProfile(); $("profile").scrollIntoView(); break;
     case "rival-back": rivalB = null; renderProfile(); $("profile").scrollIntoView(); break;
     case "rival-game": rivalGame = b.dataset.g; renderProfile(); break;
-    case "profile": openP = id; rivalB = null; renderProfile(); history.replaceState(null, "", "#p=" + id); $("profile").scrollIntoView(); break;
+    case "profile": if (allMode) { setAllMode(false); renderLadder(); } openP = id; rivalB = null; renderProfile(); history.replaceState(null, "", "#p=" + id); $("profile").scrollIntoView(); break;
     case "game-key": case "game-key-new": showGameKey(a === "game-key-new"); break;
     case "race-open": openRace = openRace === id ? null : id; renderRaces(); break;
     case "game-key-copy": copyGameKey(); break;
@@ -2432,7 +2495,10 @@ for (const b of document.querySelectorAll("[data-kind]")) b.addEventListener("cl
 });
 const onGamePick = e => {
   const b = e.target.closest("button[data-game]");
-  if (!b || b.dataset.game === curGame) return;
+  if (!b) return;
+  if (b.dataset.game === "all") { setAllMode(true); renderAll(); window.scrollTo(0, 0); return; }
+  const was = allMode; setAllMode(false);
+  if (b.dataset.game === curGame) { if (was) renderAll(); return; }
   pickGame(b.dataset.game);
   h2hA = h2hB = null; feedShown = 15; racesShown = 30;
   renderAll();
@@ -2448,6 +2514,7 @@ $("report-casual").addEventListener("click", () => reportDialog({}));
 (async function start() {
   if (CREWCFG.name) $("site-name").textContent = CREWCFG.name;
   if (!CORE) { setStatus("league-core.js didn't load.", true); return; }
+  if (new URLSearchParams(location.search).get("game") === "all") setAllMode(true);
   if (CFG.supabaseUrl && !window.supabase) setStatus("Couldn't load the database library; showing the demo.", true);
   if (store.init) await store.init();
   await refresh();
