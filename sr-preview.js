@@ -1,14 +1,14 @@
-// Speedrun ranks, preview (Panoz 2026-12-30, idea B). Only loads with league.html?speedrunranks (remembered after that,
-// until ?speedrunranks=off), and only for whoever opens it: nothing is saved, nobody else sees it.
+// Speedrun ranks, preview (Panoz 2026-12-30, idea B, badges placed as option A). Only loads with ?speedrunranks on the League
+// or Speedruns page (remembered after that, until ?speedrunranks=off), and only for whoever opens it: nothing is saved, nobody else sees it.
 // Speedruns earn their own rank: 60 levels, then a speedrun prestige (15,000 speedrun XP each, 20 of them), from every
 // verified run on speedrun.com, each scored as it stood on the day it was set (+50 a run, +100 a PB, +250 a top 3 and
 // +500 a WR, the last two only when the run beat someone else's time). League prestige doesn't change.
+// Option A: the League pages show only League badges, the Speedruns page shows only stopwatches, and the driver card on both shows both.
 (() => {
   const API = "https://www.speedrun.com/api/v1";
   const GAMES_SR = [["mm1", "9d33e0dl", "MM1"], ["mm2", "o1yq5vdq", "MM2"], ["mtm1", "m1zjmz36", "MTM1"], ["mtm2", "46wn0l6r", "MTM2"]];
   const CACHE = "madness-xp-preview-v2";
-  let status = "", tally = null, openRunner = null;
-  const draw = () => drawPanel();
+  let tally = null;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function get(url) {
     for (let tries = 0; ; tries++) {
@@ -57,66 +57,80 @@
     return tally;
   }
 
-// speedrun prestiges 1-20: P1-10 as before; P11-20 start the extras over and add a ring (11+) and a dashed outer ring (16+)
-const SR_P20 = [null, ["Pacer", "#c47a3a"], ["Splitter", "#c9d1d6"], ["Sub-Ten", "#ecd628"], ["Route Master", "#46dc5a"], ["Frame Perfect", "#3d8bfd"],
-  ["Record Breaker", "#ff4d5e"], ["Clock Killer", "#b26bff"], ["Time Bender", "#7ff3ff"], ["Untouchable", "#ff7a1a"], ["Speed Legend", "#ff2fd0"],
-  ["Splitsecond", "#e5e4e2"], ["Ghost Racer", "#9aa6bb"], ["Timeless", "#00b37a"], ["Warp Driver", "#ffc35a"], ["Lightspeed", "#2f6bff"],
-  ["Overclock", "#e0143c"], ["Zero Frame", "#a98bff"], ["Chrono King", "#39ff14"], ["Hypersonic", "#bfe6ff"], ["Eternal", "#ffd84a"]];
+// speedrun prestiges, in order: 20 different colours (only P2 is silver; P20 shifts through every colour), and the extras only ever add up
+const SR_P20 = [null, ["Pacer", "#c47a3a", "#ffb27a"], ["Splitter", "#c9d1d6", "#ffffff"], ["Sub-Ten", "#ecd628", "#fff3a0"], ["Route Master", "#2ecc71", "#b6ffd0"], ["Frame Perfect", "#3d8bfd", "#9fd0ff"], ["Record Breaker", "#ff4d5e", "#ffb0b8"], ["Clock Killer", "#b26bff", "#e2c6ff"], ["Shadow Split", "#14d8c4", "#b0fff5"], ["Time Bender", "#ff7a1a", "#ffd84a"], ["Untouchable", "#ff2fd0", "#ffd1f4"], ["Splitsecond", "#94a3ff", "#3d8bfd"], ["Ghost Racer", "#a3e635", "#ecd628"], ["Timeless", "#ff8fa3", "#ffd84a"], ["Warp Driver", "#ffb000", "#ff4d1a"], ["Lightspeed", "#00e5ff", "#ffffff"], ["Overclock", "#e0143c", "#ffb000"], ["Zero Frame", "#7c3aed", "#00e5ff"], ["Chrono King", "#39ff14", "#ecd628"], ["Hypersonic", "#00ffa3", "#3d8bfd"], ["Speed Legend", "#ffd84a", "#ff2fd0"], ["Master", "#ff4d5e", "#ffd84a"]];  // 1-20, then 21 = Master
 const SW_T = ["#8f9c93", "#46dc5a", "#3d8bfd", "#ecd628", "#ff8a1a", "#ff4d4d"];
 function swP20(pr, lvl, px) {
-  const c = pr ? SR_P20[pr][1] : SW_T[Math.min(5, Math.floor((lvl - 1) / 10))];
-  const r = pr > 10 ? pr - 10 : pr; // the extras start over at 11
-  const wing = side => [[-6, -28, 5], [-1.5, -8, 5.6], [3, 14, 4.6]].map(([dy, rot, rx]) => { const x = 16 + side * 16.5, y = 17 + dy;
+  const c2 = pr ? SR_P20[pr][2] : "#fff", c = pr ? SR_P20[pr][1] : SW_T[Math.min(5, Math.floor((lvl - 1) / 10))];
+  const feathers = pr >= 10 ? 3 : pr >= 7 ? 2 : pr >= 4 ? 1 : 0;           // wings: 1 feather at P4, 2 at P7, 3 at P10
+  const leaves = pr >= 13 ? 3 : pr >= 10 ? 2 : 0;                            // laurel from P10, fuller from P13
+  const F = [[-1.5, -8, 5.6], [-6, -28, 5], [3, 14, 4.6]].slice(0, feathers);
+  const wing = side => F.map(([dy, rot, rx]) => { const x = 16 + side * 16.5, y = 17 + dy;
     return `<ellipse cx="${x.toFixed(1)}" cy="${y}" rx="${rx}" ry="1.8" transform="rotate(${side * rot} ${x.toFixed(1)} ${y})" fill="${c}" stroke="#101410" stroke-width=".6"/>`; }).join("");
-  const laurel = side => [40, 62, 84].map(d => { const ang = side > 0 ? d : 180 - d, a = (Math.PI / 180) * ang, x = 16 + 15.6 * Math.cos(a), y = 18 + 15.6 * Math.sin(a);
-    return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3.2" ry="1.4" transform="rotate(${(ang + 90 + side * 35).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${c}" stroke="#101410" stroke-width=".5"/>`; }).join("");
-  const face = pr ? `<circle cx="16" cy="18" r="13" fill="${c}" stroke="#101410" stroke-width="1.2"/><circle cx="16" cy="18" r="9.6" fill="#101410" stroke="${c}" stroke-width="1.4"/>`
+  const laurel = side => [62, 84, 40].slice(0, leaves).map(d => { const ang = side > 0 ? d : 180 - d, a = (Math.PI / 180) * ang, x = 16 + 15.6 * Math.cos(a), y = 18 + 15.6 * Math.sin(a);
+    return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="3.2" ry="1.4" transform="rotate(${(ang + 90 + side * 35).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${c2}" stroke="#101410" stroke-width=".5"/>`; }).join("");
+  const rays = pr >= 20 ? [...Array(12)].map((_, i) => { const a = (Math.PI / 6) * i; return `<line x1="${(16 + 20.5 * Math.cos(a)).toFixed(1)}" y1="${(18 + 20.5 * Math.sin(a)).toFixed(1)}" x2="${(16 + 23.5 * Math.cos(a)).toFixed(1)}" y2="${(18 + 23.5 * Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/>`; }).join("") : "";
+  const face = pr ? `<circle cx="16" cy="18" r="13" fill="${c}" stroke="#101410" stroke-width="1.2"/><circle cx="16" cy="18" r="9.6" fill="#101410" stroke="${c2}" stroke-width="1.6"/>`
     : `<circle cx="16" cy="18" r="13" fill="#11161b" stroke="${c}" stroke-width="2.4"/><circle cx="16" cy="18" r="10" fill="none" stroke="${c}" stroke-width=".7" stroke-dasharray="1 2.14" opacity=".8"/>`;
   return `<svg class="swb" data-pr="${pr}" style="--c:${c};overflow:visible;flex:none" viewBox="0 0 32 32" width="${px}" height="${px}">` +
-    (pr > 15 ? `<circle cx="16" cy="18" r="19.6" fill="none" stroke="${c}" stroke-width=".9" stroke-dasharray="2.2 1.6"/>` : "") +
-    (pr > 10 ? `<circle cx="16" cy="18" r="17.6" fill="none" stroke="${c}" stroke-width="1.3"/>` : "") +
-    (pr && r >= 4 ? `<g class="sw-wl">${wing(-1)}</g><g class="sw-wr">${wing(1)}</g>` : "") +
-    `<circle class="sw-pulse" cx="16" cy="18" r="13" fill="none" stroke="${c}" stroke-width="1.6" opacity="0"/>` + (pr && r >= 7 ? `<g class="sw-laurel">${laurel(-1) + laurel(1)}</g>` : "") +
+    `<g class="sw-body"><g class="sw-rays">${rays}</g>` +
+    (pr >= 16 ? `<circle class="sw-ring2" cx="16" cy="18" r="19.4" fill="none" stroke="${c}" stroke-width=".9" stroke-dasharray="2.2 1.6"/>` : "") +
+    (pr >= 13 ? `<circle cx="16" cy="18" r="17.4" fill="none" stroke="${c2}" stroke-width="1.3"/>` : "") +
+    (feathers ? `<g class="sw-wl">${wing(-1)}</g><g class="sw-wr">${wing(1)}</g>` : "") +
+    `<circle class="sw-pulse" cx="16" cy="18" r="13" fill="none" stroke="${c}" stroke-width="1.6" opacity="0"/>` + (leaves ? `<g class="sw-laurel">${laurel(-1) + laurel(1)}</g>` : "") +
     `<rect x="12.5" y="0.2" width="7" height="4" rx="1.2" fill="${c}" stroke="#101410" stroke-width=".6"/><rect x="24.2" y="4.4" width="4.2" height="3" rx="1" transform="rotate(45 26.3 5.9)" fill="${c}"/>` + face +
-    (pr && r >= 10 ? `<path class="sw-star" d="M16 -6.5 l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#fff" stroke="#101410" stroke-width=".5"/>` : "") +
-    `<g class="sw-tick"><circle cx="16" cy="9.6" r="1.25" fill="#fff"/></g><text x="16" y="${lvl >= 10 ? 22.3 : 22.7}" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${lvl >= 10 ? 11.5 : 12.5}" fill="#fff">${lvl}</text></svg>`;
+    ((pr === 19 || pr === 20) ? `<path class="sw-star" d="M16 -6.5 l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#fff" stroke="#101410" stroke-width=".5"/>` : "") +
+    `<g class="sw-tick"><circle cx="16" cy="9.6" r="1.25" fill="#fff"/></g><text x="16" y="${lvl >= 10 ? 22.3 : 22.7}" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-size="${lvl >= 10 ? 11.5 : 12.5}" fill="#fff">${lvl}</text></g>` + (pr >= 21 ? `<path class="sw-crown" d="M8.5 -1.5 L10.5 -7.5 L13.3 -3.6 L16 -9 L18.7 -3.6 L21.5 -7.5 L23.5 -1.5 Z" fill="#ffd84a" stroke="#101410" stroke-width=".7" stroke-linejoin="round"/><circle cx="16" cy="-9" r="1" fill="#ffd84a"/>` : "") + `</svg>`;
 }
 
+  const PAGE = /league\.html/.test(location.pathname) ? "league" : "speedruns";
+  const CORE_ = window.LeagueCore, CFG_ = window.LEAGUE || {};
+  const esc_ = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const same = s => String(s || "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+  const LGCACHE = "madness-league-lv-preview"; // the League badges, written by the League page for the Speedruns page's driver card
   const xpOf = o => o.runs * 50 + o.pbs * 100 + o.top3b * 250 + o.wrsb * 500;
-  const SRC = Object.assign({}, CFG, { prestigeXp: 15000 });
-  const srLv = xp => { const lv = CORE.levelFor(Math.min(xp, 20 * 15000 - 1), 0, SRC); return { pr: Math.min(20, lv.prestige), lvl: lv.level, xp }; };
-  const srLabel = s => s.pr ? `Speedrun P${s.pr} ${SR_P20[s.pr][0]} · Lv ${s.lvl}` : `Speedrun level ${s.lvl}`;
-  const SR = new Map(); // League driver id -> their speedrun rank
+  const SRC = Object.assign({}, CFG_, { prestigeXp: 15000, maxPrestige: 20, masterStep: 5000 });
+  const srLv = xp => { const lv = CORE_.levelFor(xp, 0, SRC); return { pr: lv.master ? 21 : lv.prestige, lvl: lv.level, master: lv.master, mlv: lv.masterLevel, into: lv.into, need: lv.need, xp }; };
+  const srLabel = s => s.master ? `Speedrun Master ${s.mlv}` : s.pr ? `Speedrun P${s.pr} ${SR_P20[s.pr][0]} · Lv ${s.lvl}` : `Speedrun level ${s.lvl}`;
+  const srColour = s => s.pr ? SR_P20[s.pr][1] : "#ff8a1a";
+  const pct = s => s.need ? Math.round((s.into / s.need) * 100) : 100;
+  const srBlock = (s, px) => `<div class="sr-rank"><span class="sr-big">${swP20(s.pr, s.lvl, px)}</span><div><b>${srLabel(s)}</b>` +
+    `<small>${s.xp.toLocaleString()} speedrun XP · ${s.o.runs} runs · ${s.o.pbs} PBs · ${s.o.top3b} top 3s · ${s.o.wrsb} WRs</small>` +
+    `<span class="sr-bar"><i style="width:${pct(s)}%;background:${srColour(s)}"></i></span></div></div>`;
+  const SRN = new Map(); // speedrun.com name (lower case) -> speedrun rank
   let others = [];
 
   function link() {
-    SR.clear();
-    const byName = new Map(Object.values(tally).map(o => [sameName(o.name), o]));
+    SRN.clear();
+    for (const o of Object.values(tally)) SRN.set(same(o.name), Object.assign({ o }, srLv(xpOf(o))));
+    if (PAGE !== "league") return;
     const used = new Set();
-    for (const p of L.P.values()) { const o = byName.get(sameName(p.src_name || p.name)); if (!o) continue; used.add(sameName(o.name)); SR.set(p.id, Object.assign({ o }, srLv(xpOf(o)))); }
-    others = Object.values(tally).filter(o => !used.has(sameName(o.name))).map(o => Object.assign({ o }, srLv(xpOf(o)))).sort((a, b) => b.xp - a.xp);
+    for (const p of L.P.values()) { const k = same(p.src_name || p.name); if (SRN.has(k)) used.add(k); }
+    others = [...SRN.entries()].filter(([k]) => !used.has(k)).map(([, s]) => s).sort((a, b) => b.xp - a.xp);
   }
+  const forDriver = p => SRN.get(same(p.src_name || p.name));
 
-  // the stopwatch next to the prestige badge, wherever a name shows with its badge
-  const whoBase = who;
-  who = function (p, opts) {
-    const h = whoBase(p, opts), s = p && SR.get(p.id), o = opts || {};
-    if (!p || o.noEmblem || !SR.size) return h;
-    const px = Math.round((o.size || 44) * 0.86);
-    // drivers without a speedrun rank keep an empty slot of the same width, so names stay lined up
-    return h.replace('<span class="av"', s ? `<span class="sw-slot" title="${esc(srLabel(s))}">${swP20(s.pr, s.lvl, px)}</span><span class="av"`
-      : `<span class="sw-slot" style="width:${px}px" aria-hidden="true"></span><span class="av"`);
-  };
-  // the speedrun rank on a profile, under the name
-  const profBase = renderProfile;
-  renderProfile = function () {
-    profBase.apply(this, arguments);
-    const p = openP && L.P.get(openP), s = p && SR.get(p.id), head = document.querySelector("#profile .me-head h3");
-    if (!s || !head) return;
-    head.insertAdjacentHTML("afterend", `<div class="sr-rank"><span class="sr-big">${swP20(s.pr, s.lvl, 52)}</span><div><b>${srLabel(s)}</b>` +
-      `<small>${s.xp.toLocaleString()} speedrun XP · ${s.o.runs} runs · ${s.o.pbs} PBs · ${s.o.top3b} top 3s · ${s.o.wrsb} WRs</small>` +
-      `<span class="sr-bar"><i style="width:${Math.round(((s.xp % 15000) / 15000) * 100)}%;background:${s.pr ? SR_P20[s.pr][1] : "#ff8a1a"}"></i></span></div></div>`);
-  };
+  // ---------------------------------------------------------------- League page: League badges only, both on the profile
+  let status = "", openRunner = null;
+  const draw = () => { if (PAGE === "league") drawPanel(); else drawNote(); };
+  function saveLeagueBadges() {
+    const out = {};
+    for (const p of L.P.values()) {
+      if (p.hidden || !p.lv) continue;
+      const lv = p.lv, label = lv.master ? `${CORE.MASTER.name} · League` : lv.prestige ? `P${lv.prestige} ${lv.rank.name} · Lv ${lv.level} · League` : `Level ${lv.level} · League`;
+      const v = { name: p.name, label, html: emblem(lv, 52) };
+      out[same(p.name)] = v; if (p.src_name) out[same(p.src_name)] = v;
+    }
+    try { localStorage.setItem(LGCACHE, JSON.stringify(out)); } catch (e) { /* full */ }
+  }
+  function leagueHooks() {
+    const profBase = renderProfile;
+    renderProfile = function () {
+      profBase.apply(this, arguments);
+      const p = openP && L.P.get(openP), s = p && forDriver(p), head = document.querySelector("#profile .me-head h3");
+      if (s && head) head.insertAdjacentHTML("afterend", srBlock(s, 52));
+    };
+  }
 
   function drawPanel() {
     let sec = document.getElementById("sr-panel");
@@ -127,72 +141,88 @@ function swP20(pr, lvl, px) {
     }
     if (!tally) { sec.innerHTML = `<div class="sec-head"><h2>Speedrun ranks</h2><p class="sub">Preview: only you see this.</p></div><p class="xp-note">${esc(status || "Reading runs from speedrun.com…")} This takes a minute the first time.</p>`; return; }
     const r = openRunner && others.find(x => x.o.name === openRunner);
-    sec.innerHTML = `<div class="sec-head"><h2>Speedrun ranks</h2><p class="sub">Preview: only you see this, nothing is saved. Stopwatches now show next to the prestige badges on this page, and speedrun ranks on profiles.</p></div>` +
+    sec.innerHTML = `<div class="sec-head"><h2>Speedrun ranks</h2><p class="sub">Preview: only you see this, nothing is saved. Option A: this page keeps the League badges, the Speedruns page shows the stopwatches, and profiles on both show both.</p></div>` +
       `<div class="card"><div class="sr-org"><div><h3 class="h3">Organiser · Speedrunners not in the League yet</h3><p class="sub">${others.length} people with runs on speedrun.com have no League driver. Added as unclaimed, speedrun-only drivers, they'd get their rank now and could claim themselves with Discord. Click one to see their profile.</p></div>` +
       `<button class="btn" disabled title="Works once this is installed">Add ${others.length} speedrunners</button></div>` +
       `<div class="sr-chips">${others.map(x => `<button type="button" class="sr-chip${openRunner === x.o.name ? " on" : ""}" data-runner="${esc(x.o.name)}">${swP20(x.pr, x.lvl, 30)}<b>${esc(x.o.name)}</b><small>${x.o.runs} runs</small></button>`).join("")}</div>` +
       (r ? `<div class="card sr-ghost"><div class="me-head"><span class="me-pic"><span class="av" style="background:${colour(r.o.name)}">${esc(r.o.name[0].toUpperCase())}</span></span><div>` +
         `<h3 class="h3">${esc(r.o.name)}</h3><div class="mini"><span class="sr-tag">Speedrun-only</span> · not claimed yet · no League races</div>` +
         `<div class="sr-rank"><span class="sr-big">${swP20(r.pr, r.lvl, 52)}</span><div><b>${srLabel(r)}</b><small>${r.xp.toLocaleString()} speedrun XP · ${r.o.runs} runs · ${r.o.pbs} PBs · ${r.o.top3b} top 3s · ${r.o.wrsb} WRs</small>` +
-        `<span class="sr-bar"><i style="width:${Math.round(((r.xp % 15000) / 15000) * 100)}%;background:${r.pr ? SR_P20[r.pr][1] : "#ff8a1a"}"></i></span></div></div></div>` +
+        `<span class="sr-bar"><i style="width:${pct(r)}%;background:${srColour(r)}"></i></span></div></div></div>` +
         `<div class="sr-ghost-btns"><a class="xlink" href="index.html#player=${encodeURIComponent(r.o.name)}">🏁 Speedrun stats →</a><button class="btn sr-discord" disabled>Is this you? Claim with Discord</button></div></div></div>` : "") +
-      `</div><h3 class="h3" style="margin:18px 0 6px">Speedrun prestiges</h3><div class="sr-guide">${[...Array(21).keys()].map(i => `<div>${swP20(i, i ? 60 : 42, 52)}<span>${i ? `P${i} ${SR_P20[i][0]}` : "Levels 1–60"}</span></div>`).join("")}</div>`;
+      `</div><h3 class="h3" style="margin:18px 0 6px">Speedrun prestiges</h3><div class="sr-guide">${[...Array(22).keys()].map(i => `<div>${swP20(i, i ? 60 : 42, 52)}<span>${i === 21 ? "Master" : i ? `P${i} ${SR_P20[i][0]}` : "Levels 1–60"}</span></div>`).join("")}</div>`;
+  }
+
+
+  // ---------------------------------------------------------------- Speedruns page: stopwatches only, both on the driver card
+  function drawNote() {
+    let n = document.getElementById("sr-note");
+    if (!n) { n = document.createElement("p"); n.id = "sr-note"; n.className = "sub"; const sec = document.getElementById("standings"); if (sec) sec.prepend(n); }
+    n.textContent = tally ? "Speedrun ranks preview: only you see this." : (status || "Reading runs from speedrun.com…") + " (speedrun ranks preview, a minute the first time)";
+  }
+  const slot = (name, px, keep) => { const s = SRN.get(same(name));
+    return s ? `<span class="sw-slot" title="${esc_(srLabel(s))}">${swP20(s.pr, s.lvl, px)}</span>` : keep ? `<span class="sw-slot" style="width:${px}px" aria-hidden="true"></span>` : ""; };
+  function decorate() {
+    if (!SRN.size) return;
+    // standings: every row gets a slot, so names stay lined up
+    for (const td of document.querySelectorAll("#standings-table td.who")) { const b = td.querySelector("button[data-player]"), a = td.querySelector(".av");
+      if (b && a && !td.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 34, true)); }
+    for (const pn of document.querySelectorAll("#podium .pod-name")) { const b = pn.querySelector("button[data-player]");
+      if (b && !pn.querySelector(".sw-slot")) b.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 28)); }
+    for (const pd of document.querySelectorAll("#latest-hero .pd")) { const b = pd.querySelector("button[data-player]"), a = pd.querySelector(".av");
+      if (b && a && !pd.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player.split(" & ")[0], 40)); }
+    const pick = document.getElementById("pick"), head = document.querySelector("#card .card-head");
+    if (pick && head && !document.querySelector("#card .sr-both")) {
+      const name = pick.value, s = SRN.get(same(name));
+      let lg = null; try { lg = (JSON.parse(localStorage.getItem(LGCACHE) || "{}"))[same(name)]; } catch (e) { /* none */ }
+      head.insertAdjacentHTML("afterend", `<div class="sr-both">` +
+        (s ? `<div class="sr-tile">${srBlock(s, 52)}</div>` : "") +
+        `<div class="sr-tile">${lg ? `<div class="sr-rank"><span class="sr-big lg">${lg.html}</span><div><b>${esc_(lg.label)}</b><small>Multiplayer League rank</small></div></div>`
+          : `<div class="sr-rank"><div><b>Not in the League yet</b><small>${localStorage.getItem(LGCACHE) ? "Races in the League give a League badge here." : "Open the League page once to see League badges here."}</small></div></div>`}</div></div>`);
+    }
+  }
+  function speedrunHooks() {
+    for (const f of ["renderStandings", "renderBanner", "renderCard"]) {
+      const base = window[f]; if (typeof base !== "function") continue;
+      window[f] = function () { const r = base.apply(this, arguments); decorate(); return r; };
+    }
   }
 
   const st = document.createElement("style");
-  st.textContent = `.swb .sw-tick, .swb .sw-pulse { transform-box: view-box; transform-origin: 16px 18px; }
-.swb .sw-pulse { opacity: 0; }
-.swb .sw-wl { transform-box: view-box; transform-origin: 4px 17px; } .swb .sw-wr { transform-box: view-box; transform-origin: 28px 17px; }
-.swb .sw-star { transform-box: fill-box; transform-origin: center; }
-.swb .sw-laurel { transform-box: view-box; transform-origin: 16px 18px; }
-@keyframes sw-tick { to { transform: rotate(360deg) } }
-@keyframes sw-glow { 0%,100% { filter: drop-shadow(0 0 1px var(--c)) } 50% { filter: drop-shadow(0 0 7px var(--c)) } }
-@keyframes sw-pulse { 0% { transform: scale(1); opacity: .8 } 100% { transform: scale(1.6); opacity: 0 } }
-@keyframes sw-flapL { 0%,100% { transform: rotate(0) } 50% { transform: rotate(14deg) } }
-@keyframes sw-flapR { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-14deg) } }
-@keyframes sw-laurel { 0%,100% { filter: brightness(1) } 50% { filter: brightness(1.6) } }
-@keyframes sw-twinkle { 0%,100% { transform: scale(1) rotate(0) } 50% { transform: scale(1.35) rotate(36deg) } }
-@keyframes sw-rain { to { filter: hue-rotate(360deg) drop-shadow(0 0 6px var(--c)) } }
-/* B: Ticking + flair - every stopwatch ticks; the higher the prestige the faster it ticks and the brighter it glows */
-.swb[data-pr="0"] .sw-tick { animation: sw-tick 6s steps(60) infinite } .swb[data-pr="0"] { animation: sw-glow 5s ease-in-out infinite }
-.swb[data-pr="1"] .sw-tick, .swb[data-pr="2"] .sw-tick, .swb[data-pr="3"] .sw-tick { animation: sw-tick 8s steps(60) infinite }
-.swb[data-pr="1"], .swb[data-pr="2"], .swb[data-pr="3"] { animation: sw-glow 4s ease-in-out infinite }
-.swb[data-pr="4"] .sw-tick, .swb[data-pr="5"] .sw-tick, .swb[data-pr="6"] .sw-tick { animation: sw-tick 5s steps(60) infinite }
-.swb[data-pr="4"], .swb[data-pr="5"], .swb[data-pr="6"] { animation: sw-glow 3s ease-in-out infinite }
-.swb[data-pr="7"] .sw-tick, .swb[data-pr="8"] .sw-tick, .swb[data-pr="9"] .sw-tick { animation: sw-tick 3s steps(60) infinite }
-.swb[data-pr="7"], .swb[data-pr="8"], .swb[data-pr="9"] { animation: sw-glow 2s ease-in-out infinite }
-.swb[data-pr="10"] .sw-tick { animation: sw-tick 2s linear infinite } .swb[data-pr="10"] { animation: sw-glow 1.5s ease-in-out infinite }
+  st.textContent = `.swb .sw-tick,.swb .sw-rays,.swb .sw-ring2{transform-box:view-box;transform-origin:16px 18px}
+.swb .sw-wl{transform-box:view-box;transform-origin:4px 17px}.swb .sw-wr{transform-box:view-box;transform-origin:28px 17px}
+.swb .sw-pulse{transform-box:view-box;transform-origin:16px 18px}
+@keyframes sw-tick{to{transform:rotate(360deg)}}
+@keyframes sw-glow{0%,100%{filter:drop-shadow(0 0 2px var(--c))}50%{filter:drop-shadow(0 0 7px var(--c))}}
+@keyframes sw-flapL{0%,100%{transform:rotate(0)}50%{transform:rotate(-12deg)}}
+@keyframes sw-flapR{0%,100%{transform:rotate(0)}50%{transform:rotate(12deg)}}
+@keyframes sw-laurel{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes sw-pulse{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes sw-twinkle{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.8)}}
+@keyframes sw-master{0%{filter:hue-rotate(0) drop-shadow(0 0 6px var(--c))}100%{filter:hue-rotate(360deg) drop-shadow(0 0 6px var(--c))}}
+.swb .sw-star,.swb .sw-crown{transform-box:fill-box;transform-origin:center}
+/* every step adds one more motion */
+.swb .sw-tick{animation:sw-tick 6s linear infinite}
+.swb:not([data-pr="0"]) .sw-tick{animation-duration:4s}
+.swb[data-pr="4"],.swb[data-pr="5"],.swb[data-pr="6"],.swb[data-pr="7"],.swb[data-pr="8"],.swb[data-pr="9"]{animation:sw-glow 2.6s ease-in-out infinite}
+.swb .sw-wl{animation:sw-flapL 1.4s ease-in-out infinite}.swb .sw-wr{animation:sw-flapR 1.4s ease-in-out infinite}
+.swb .sw-laurel{animation:sw-laurel 2s ease-in-out infinite}
+.swb[data-pr="10"],.swb[data-pr="11"],.swb[data-pr="12"],.swb[data-pr="13"],.swb[data-pr="14"],.swb[data-pr="15"],.swb[data-pr="16"],.swb[data-pr="17"],.swb[data-pr="18"],.swb[data-pr="19"],.swb[data-pr="20"]{animation:sw-glow 1.8s ease-in-out infinite}
+.swb[data-pr="10"] .sw-tick,.swb[data-pr="11"] .sw-tick,.swb[data-pr="12"] .sw-tick{animation-duration:3s}
+.swb[data-pr="13"] .sw-pulse,.swb[data-pr="14"] .sw-pulse,.swb[data-pr="15"] .sw-pulse,.swb[data-pr="16"] .sw-pulse,.swb[data-pr="17"] .sw-pulse,.swb[data-pr="18"] .sw-pulse,.swb[data-pr="19"] .sw-pulse,.swb[data-pr="20"] .sw-pulse,.swb[data-pr="21"] .sw-pulse{animation:sw-pulse 1.6s ease-out infinite}
+.swb[data-pr="13"] .sw-tick,.swb[data-pr="14"] .sw-tick,.swb[data-pr="15"] .sw-tick,.swb[data-pr="16"] .sw-tick,.swb[data-pr="17"] .sw-tick,.swb[data-pr="18"] .sw-tick{animation-duration:2.2s}
+.swb .sw-ring2{animation:sw-tick 10s linear infinite reverse}
+.swb[data-pr="19"] .sw-tick,.swb[data-pr="20"] .sw-tick,.swb[data-pr="21"] .sw-tick{animation-duration:1.5s}
+.swb .sw-star{animation:sw-twinkle 1.4s ease-in-out infinite}
+.swb .sw-rays{animation:sw-tick 14s linear infinite}
+.swb[data-pr="21"] .sw-body{animation:sw-master 3s linear infinite}
+.swb .sw-crown{animation:sw-twinkle 2s ease-in-out infinite}
 
-.swb[data-pr="1"] .sw-pulse, .swb[data-pr="2"] .sw-pulse, .swb[data-pr="3"] .sw-pulse { animation: sw-pulse 3s ease-out infinite }
-.swb[data-pr="4"] .sw-wl, .swb[data-pr="5"] .sw-wl, .swb[data-pr="6"] .sw-wl { animation: sw-flapL 1.6s ease-in-out infinite }
-.swb[data-pr="4"] .sw-wr, .swb[data-pr="5"] .sw-wr, .swb[data-pr="6"] .sw-wr { animation: sw-flapR 1.6s ease-in-out infinite }
-.swb[data-pr="4"] .sw-pulse, .swb[data-pr="5"] .sw-pulse, .swb[data-pr="6"] .sw-pulse { animation: sw-pulse 2.4s ease-out infinite }
-.swb[data-pr="7"] .sw-wl, .swb[data-pr="8"] .sw-wl, .swb[data-pr="9"] .sw-wl, .swb[data-pr="10"] .sw-wl { animation: sw-flapL 1.1s ease-in-out infinite }
-.swb[data-pr="7"] .sw-wr, .swb[data-pr="8"] .sw-wr, .swb[data-pr="9"] .sw-wr, .swb[data-pr="10"] .sw-wr { animation: sw-flapR 1.1s ease-in-out infinite }
-.swb[data-pr="7"] .sw-laurel, .swb[data-pr="8"] .sw-laurel, .swb[data-pr="9"] .sw-laurel, .swb[data-pr="10"] .sw-laurel { animation: sw-laurel 1.6s ease-in-out infinite }
-.swb[data-pr="7"] .sw-pulse, .swb[data-pr="8"] .sw-pulse, .swb[data-pr="9"] .sw-pulse { animation: sw-pulse 1.8s ease-out infinite }
-.swb[data-pr="10"] .sw-pulse { animation: sw-pulse 1.2s ease-out infinite } .swb[data-pr="10"] .sw-star { animation: sw-twinkle 1.4s ease-in-out infinite }
-.swb[data-pr="10"] { animation: sw-rain 3s linear infinite }
-
-    /* P11-P20: the same as P1-P10 */
-.swb[data-pr="11"] .sw-tick, .swb[data-pr="12"] .sw-tick, .swb[data-pr="13"] .sw-tick { animation: sw-tick 8s steps(60) infinite }
-.swb[data-pr="11"], .swb[data-pr="12"], .swb[data-pr="13"] { animation: sw-glow 4s ease-in-out infinite }
-.swb[data-pr="14"] .sw-tick, .swb[data-pr="15"] .sw-tick, .swb[data-pr="16"] .sw-tick { animation: sw-tick 5s steps(60) infinite }
-.swb[data-pr="14"], .swb[data-pr="15"], .swb[data-pr="16"] { animation: sw-glow 3s ease-in-out infinite }
-.swb[data-pr="17"] .sw-tick, .swb[data-pr="18"] .sw-tick, .swb[data-pr="19"] .sw-tick { animation: sw-tick 3s steps(60) infinite }
-.swb[data-pr="17"], .swb[data-pr="18"], .swb[data-pr="19"] { animation: sw-glow 2s ease-in-out infinite }
-.swb[data-pr="20"] .sw-tick { animation: sw-tick 2s linear infinite } .swb[data-pr="20"] { animation: sw-glow 1.5s ease-in-out infinite }
-.swb[data-pr="11"] .sw-pulse, .swb[data-pr="12"] .sw-pulse, .swb[data-pr="13"] .sw-pulse { animation: sw-pulse 3s ease-out infinite }
-.swb[data-pr="14"] .sw-wl, .swb[data-pr="15"] .sw-wl, .swb[data-pr="16"] .sw-wl { animation: sw-flapL 1.6s ease-in-out infinite }
-.swb[data-pr="14"] .sw-wr, .swb[data-pr="15"] .sw-wr, .swb[data-pr="16"] .sw-wr { animation: sw-flapR 1.6s ease-in-out infinite }
-.swb[data-pr="14"] .sw-pulse, .swb[data-pr="15"] .sw-pulse, .swb[data-pr="16"] .sw-pulse { animation: sw-pulse 2.4s ease-out infinite }
-.swb[data-pr="17"] .sw-wl, .swb[data-pr="18"] .sw-wl, .swb[data-pr="19"] .sw-wl, .swb[data-pr="20"] .sw-wl { animation: sw-flapL 1.1s ease-in-out infinite }
-.swb[data-pr="17"] .sw-wr, .swb[data-pr="18"] .sw-wr, .swb[data-pr="19"] .sw-wr, .swb[data-pr="20"] .sw-wr { animation: sw-flapR 1.1s ease-in-out infinite }
-.swb[data-pr="17"] .sw-laurel, .swb[data-pr="18"] .sw-laurel, .swb[data-pr="19"] .sw-laurel, .swb[data-pr="20"] .sw-laurel { animation: sw-laurel 1.6s ease-in-out infinite }
-.swb[data-pr="17"] .sw-pulse, .swb[data-pr="18"] .sw-pulse, .swb[data-pr="19"] .sw-pulse { animation: sw-pulse 1.8s ease-out infinite }
-.swb[data-pr="20"] .sw-pulse { animation: sw-pulse 1.2s ease-out infinite } .swb[data-pr="20"] .sw-star { animation: sw-twinkle 1.4s ease-in-out infinite }
-.swb[data-pr="20"] { animation: sw-rain 3s linear infinite }
-    .who .sw-slot { display: inline-grid; place-items: center; padding: 0 7px; margin: 0 2px; flex: none; box-sizing: content-box; }
+    .who .sw-slot, #latest-hero .sw-slot { display: inline-grid; place-items: center; padding: 0 7px; margin: 0 2px; flex: none; box-sizing: content-box; vertical-align: middle; }
+    #podium .sw-slot { display: inline-grid; vertical-align: middle; margin-right: 6px; }
+    #standings-table td.who .sw-slot { padding: 0 8px 0 4px; }
+    .sr-both { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; } .sr-tile { flex: 1 1 260px; background: #ffffff08; border: 1px solid #ffffff18; border-radius: 10px; padding: 8px 14px; }
+    .sr-tile .sr-rank { margin: 4px 0; } .sr-big.lg { padding: 0 6px; } #sr-note { margin: 0 0 8px; }
     .sr-rank { display: flex; align-items: center; gap: 16px; margin: 8px 0 4px; } .sr-big { padding: 6px 12px 0; flex: none; }
     .sr-rank b { font: 800 17px var(--display); } .sr-rank small { display: block; color: var(--dim); }
     .sr-bar { display: block; width: 280px; max-width: 100%; height: 8px; border-radius: 4px; background: #ffffff14; overflow: hidden; margin-top: 6px; } .sr-bar i { display: block; height: 100%; }
@@ -216,9 +246,21 @@ function swP20(pr, lvl, px) {
     tally = all;
     try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tally: all })); } catch (e) { /* full */ }
   }
-  const ready = setInterval(() => {
-    if (typeof L === "undefined" || !L || !L.P || !L.P.size || !document.querySelector("#ladder-table tr")) return;
-    clearInterval(ready); drawPanel();
-    loadAll().then(() => { link(); renderAll(); drawPanel(); }).catch(e => { status = "Couldn't read speedrun.com: " + e.message; drawPanel(); });
-  }, 400);
+
+  if (PAGE === "league") {
+    leagueHooks();
+    const ready = setInterval(() => {
+      if (typeof L === "undefined" || !L || !L.P || !L.P.size || !document.querySelector("#ladder-table tr")) return;
+      clearInterval(ready); saveLeagueBadges(); drawPanel();
+      loadAll().then(() => { link(); renderAll(); drawPanel(); }).catch(e => { status = "Couldn't read speedrun.com: " + e.message; drawPanel(); });
+    }, 400);
+  } else {
+    speedrunHooks();
+    const ready = setInterval(() => {
+      if (typeof table === "undefined" || !table.length || !document.querySelector("#standings-table td.who")) return;
+      clearInterval(ready); drawNote();
+      loadAll().then(() => { link(); drawNote(); renderStandings(); renderBanner(); const p = document.getElementById("pick"); if (p) renderCard(p.value); })
+        .catch(e => { status = "Couldn't read speedrun.com: " + e.message; drawNote(); });
+    }, 400);
+  }
 })();

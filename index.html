@@ -79,6 +79,12 @@
 <script>
   document.write('<script src="crew.js?t=' + window.FRESH + '"><\/script>');
   document.write('<script src="app.js?t=' + window.FRESH + '"><\/script>');
+  // ?speedrunranks: the speedrun ranks preview for whoever opens it (remembered; ?speedrunranks=off to stop)
+  try {
+    if (/[?&]speedrunranks=off\b/.test(location.search)) localStorage.removeItem("madness-sr-preview");
+    else if (/[?&]speedrunranks\b/.test(location.search)) localStorage.setItem("madness-sr-preview", "1");
+    if (localStorage.getItem("madness-sr-preview")) for (const f of ["league-config.js", "league-core.js", "sr-preview.js"]) document.write('<script src="' + f + '?t=' + window.FRESH + '"><\/script>');
+  } catch (e) { /* no storage */ }
 </script>
 </body>
 </html>
