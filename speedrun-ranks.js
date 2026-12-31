@@ -177,24 +177,29 @@ function swP20(pr, lvl, px, label) {
   }
 
   // organisers only: the speedrunners who have no League driver, and the button that adds them
+  const ORGOPEN = "madness-sr-org-open";
   function drawPanel() {
     let sec = document.getElementById("sr-panel");
     if (!isOrg || !tally || !others.length) { if (sec) sec.remove(); return; }
     if (!sec) {
+      // at the bottom of the page, folded away until you open it (Panoz 2026-12-30)
       sec = document.createElement("section"); sec.id = "sr-panel";
-      (document.querySelector("section:has(#ladder-sub)") || document.querySelector("main section")).before(sec);
+      const foot = document.querySelector("main .foot"); if (foot) foot.before(sec); else document.querySelector("main").append(sec);
       sec.addEventListener("click", e => {
         const c = e.target.closest("[data-runner]"); if (c) { openRunner = openRunner === c.dataset.runner ? null : c.dataset.runner; drawPanel(); return; }
         if (e.target.closest("[data-sr-add]")) addSpeedrunners();
       });
+      sec.addEventListener("toggle", e => { if (e.target.tagName === "DETAILS") try { localStorage.setItem(ORGOPEN, e.target.open ? "1" : ""); } catch (x) { /* fine */ } }, true);
     }
+    let open = false; try { open = !!localStorage.getItem(ORGOPEN); } catch (e) { /* closed */ }
     const r = openRunner && others.find(x => x.o.name === openRunner);
-    sec.innerHTML = `<div class="card"><div class="sr-org"><div><h3 class="h3">Organiser · Speedrunners not in the League yet</h3><p class="sub">${others.length} ${others.length === 1 ? "person" : "people"} with runs on speedrun.com ${others.length === 1 ? "has" : "have"} no League driver. Added, they become unclaimed drivers with their speedrun rank, stay off the ladder until they race, and can claim themselves with Discord. Click one to see their profile.</p></div>` +
+    sec.innerHTML = `<details class="card sr-orgbox"${open ? " open" : ""}><summary><b>Organiser · Speedrunners not in the League yet</b> <span class="mini">· ${others.length} · only organisers see this</span></summary>` +
+      `<div class="sr-org"><p class="sub">${others.length} ${others.length === 1 ? "person" : "people"} with runs on speedrun.com ${others.length === 1 ? "has" : "have"} no League driver. Added, they become unclaimed drivers with their speedrun rank, stay off the ladder until they race, and can claim themselves with Discord. Click one to see their profile.</p>` +
       `<button class="btn" data-sr-add${adding ? " disabled" : ""}>${adding ? "Adding…" : `Add ${others.length} speedrunner${others.length === 1 ? "" : "s"}`}</button></div>` +
       `<div class="sr-chips">${others.map(x => `<button type="button" class="sr-chip${openRunner === x.o.name ? " on" : ""}" data-runner="${esc(x.o.name)}">${swP20(x.pr, x.lvl, 30, esc(srLabel(x)))}<b>${esc(x.o.name)}</b><small>${x.o.runs} run${x.o.runs === 1 ? "" : "s"}</small></button>`).join("")}</div>` +
       (r ? `<div class="card sr-ghost"><div class="me-head"><span class="me-pic"><span class="av" style="background:${colour(r.o.name)}">${esc(r.o.name[0].toUpperCase())}</span></span><div>` +
         `<h3 class="h3">${esc(r.o.name)}</h3><div class="mini"><span class="sr-tag">Speedrun-only</span> · not added yet</div>${tiles(null, r)}</div></div>` +
-        `<div class="sr-ghost-btns"><a class="xlink" href="index.html#player=${encodeURIComponent(r.o.name)}">🏁 Speedrun stats →</a></div></div>` : "") + `</div>`;
+        `<div class="sr-ghost-btns"><a class="xlink" href="index.html#player=${encodeURIComponent(r.o.name)}">🏁 Speedrun stats →</a></div></div>` : "") + `</details>`;
   }
   async function addSpeedrunners() {
     if (adding || !others.length) return;
@@ -212,7 +217,7 @@ function swP20(pr, lvl, px, label) {
     if (!window.supabase || !CFG_.supabaseUrl) return;
     SB.sb = window.supabase.createClient(CFG_.supabaseUrl, CFG_.supabaseKey);
     const { data } = await SB.sb.auth.getSession();
-    const setU = s => { const u = s && s.user, m = (u && u.user_metadata) || {}; SB.user = u ? { id: u.id, name: (m.custom_claims && m.custom_claims.global_name) || m.full_name || m.name || "driver" } : null; };
+    const setU = s => { const u = s && s.user, m = (u && u.user_metadata) || {}; SB.user = u ? { id: u.id, name: (m.custom_claims && m.custom_claims.global_name) || m.full_name || m.name || "driver", avatar: m.avatar_url || "" } : null; };
     setU(data.session);
     SB.sb.auth.onAuthStateChange((_e, s) => { const was = SB.user && SB.user.id; setU(s); if ((SB.user && SB.user.id) !== was) sbLoad().then(sbAfterSignIn); });
     await sbLoad(); await sbAfterSignIn();
@@ -244,8 +249,19 @@ function swP20(pr, lvl, px, label) {
   const myAsk = () => SB.user && SB.players.find(p => !p.hidden && !p.user_id && p.claim_by === SB.user.id);
   function redraw() { drawSpeedruns(); const c = document.querySelector("#card .rk-tiles"); if (c) { const p = document.getElementById("pick"); if (p) renderCard(p.value); } }
 
+  // who's signed in, top right, like on the League page
+  function drawAccount() {
+    if (!SB.sb) return;
+    let a = document.getElementById("sr-account");
+    if (!a) { const row = document.querySelector(".site-head .head-row"); if (!row) return; a = document.createElement("div"); a.id = "sr-account"; a.className = "account"; row.append(a);
+      a.addEventListener("click", e => { const b = e.target.closest("[data-sr]"); if (!b) return; if (b.dataset.sr === "signin") signIn(); if (b.dataset.sr === "signout") SB.sb.auth.signOut(); }); }
+    const mine = myDriver();
+    a.innerHTML = SB.user ? `${SB.user.avatar ? `<img class="me-av" src="${esc_(SB.user.avatar)}" alt="">` : ""}<span class="mini">${esc_(SB.user.name)}${mine ? ` · <a href="league.html#name=${encodeURIComponent(mine.name)}">${esc_(mine.name)}</a>` : ""}</span>` +
+      `<button type="button" class="btn ghost small" data-sr="signout">Sign out</button>` : `<button type="button" class="btn sr-discord small" data-sr="signin">Sign in with Discord</button>`;
+  }
   function drawSpeedruns() {
     const sec = document.getElementById("standings"); if (!sec) return;
+    drawAccount();
     let n = document.getElementById("sr-note");
     if (!n) {
       n = document.createElement("div"); n.id = "sr-note"; sec.prepend(n);
@@ -270,21 +286,29 @@ function swP20(pr, lvl, px, label) {
         names.sort((x, y) => x.localeCompare(y));
         box = `<div class="card sr-link"><h3 class="h3">Link your speedrun.com name</h3><p class="sub">Signed in as <b>${esc_(SB.user.name)}</b>. ${mine ? `Pick your speedrun.com name to link it to your driver <b>${esc_(mine.name)}</b>.` : "Pick your speedrun.com name. An organiser approves it first."}</p>` +
           (names.length ? `<div class="row"><label>I'm <select id="sr-pick">${names.map(x => `<option>${esc_(x)}</option>`).join("")}</select></label><button type="button" class="btn" data-sr="claim">${mine ? "Link it" : "That's me, ask an organiser"}</button>` +
-            `<button type="button" class="btn ghost" data-sr="signout">Sign out</button></div>` : `<p class="mini">No speedrun names are free to claim yet. An organiser adds the speedrunners on the League page.</p>`) + `</div>`;
+            `</div>` : `<p class="mini">No speedrun names are free to claim yet. An organiser adds the speedrunners on the League page.</p>`) + `</div>`;
       }
     }
     n.innerHTML = (tally ? "" : `<p class="sub">${esc_(status || "Reading runs from speedrun.com for the speedrun ranks…")} (a minute the first time)</p>`) +
       (SB.msg ? `<p class="sr-msg">${esc_(SB.msg)}</p>` : "") + box;
     drawHow();
   }
-  // how speedrun ranks work, under the standings
+  // speedrun levels & prestige, set out like the League's "Levels & prestige" (Panoz 2026-12-30)
+  const ADDS = { 1: "plain stopwatch, name in its colour", 4: "+ wings", 7: "+ bigger wings", 10: "+ laurel, name shines", 13: "+ ring", 16: "+ second ring", 19: "+ star", 20: "+ light rays" };
   function drawHow() {
-    const st = document.getElementById("standings"); if (!st || document.getElementById("sr-how")) return;
-    st.insertAdjacentHTML("beforeend", `<details id="sr-how" class="card"><summary><b>How speedrun ranks work</b> <span class="mini">· the stopwatch next to each runner</span></summary>` +
-      `<p class="sub">Every verified run on speedrun.com, in every game, earns speedrun XP, scored as it stood on the day it was set: <b>+50</b> for the run, <b>+100</b> if it was a new personal best, <b>+250</b> if it was top 3 on its board and <b>+500</b> if it was a world record. ` +
-      `Top 3 and WR points only count when the run beat someone else's time. Losing a record later doesn't take XP away.</p>` +
-      `<p class="sub">60 levels make a speedrun prestige, and every 15,000 XP is one prestige. After P20 comes Master. Hover a stopwatch to see its rank. The League has its own levels and badges.</p>` +
-      `<div class="sr-guide">${[...Array(22).keys()].map(i => `<div>${swP20(i, i ? 60 : 42, 52, i === 21 ? "Master" : i ? `P${i} ${SR_P20[i][0]}` : "Levels 1-60")}<span>${i === 21 ? "Master" : i ? `P${i} ${SR_P20[i][0]}` : "Levels 1–60"}</span></div>`).join("")}</div></details>`);
+    if (document.getElementById("sr-ranks")) return;
+    const foot = document.querySelector("main .foot"); if (!foot) return;
+    const R = CORE_.levelRules(SRC);
+    const lv = [1, 11, 21, 31, 41, 51].map(l => `<div class="embrow">${swP20(0, l, 40, `Levels ${l}–${l + 9}`)}<span>Levels ${l}–${l + 9}</span></div>`).join("");
+    const pres = [...Array(20).keys()].map(i => i + 1).map(i => `<div class="embrow sr-prow">${swP20(i, 60, 40, `P${i} ${SR_P20[i][0]}`)}<span><b style="color:${SR_P20[i][1]}">P${i} ${SR_P20[i][0]}</b>${ADDS[i] ? `<small>${ADDS[i]}</small>` : ""}</span></div>`).join("") +
+      `<div class="embrow sr-prow">${swP20(21, 60, 40, "Master")}<span><b class="sr-name" data-spr="m" style="--c:#ff4d5e">Master</b><small>+ gold crown, every colour</small></span></div>`;
+    foot.insertAdjacentHTML("beforebegin", `<section id="sr-ranks"><div class="sec-head"><h2>Speedrun levels &amp; prestige</h2><p class="sub">How speedrun XP works, and every speedrun stopwatch. The League has its own levels and badges.</p></div><div class="ranks">` +
+      `<div class="card"><h3 class="h3">Earning speedrun XP</h3><ul class="xp"><li>Every verified run <b>+50</b></li><li>A new personal best <b>+100</b></li><li>Top 3 on its board <b>+250</b></li><li>A world record <b>+500</b></li></ul>` +
+      `<p class="mini">Every run on speedrun.com, in all four games, counts, scored as it stood on the day it was set. Top 3 and WR points only count when the run beat someone else's time. Losing a record later doesn't take XP away.</p></div>` +
+      `<div class="card"><h3 class="h3">Levels</h3><p class="mini">${R.max} levels, ${R.perPrestige.toLocaleString()} speedrun XP from 1 to ${R.max}. Each level costs a bit more than the last. The stopwatch's colour changes every 10 levels.</p><div class="embs">${lv}</div></div>` +
+      `<div class="card sr-pcard"><h3 class="h3">Prestige</h3><p class="mini">At level ${R.max} you prestige automatically: back to level 1 with a new stopwatch and your name in its colour. Extra XP carries over. Each prestige adds something to the stopwatch, and after P${R.maxPrestige} at level ${R.max} you become Master. Hover any stopwatch on the site to see its rank.</p><div class="embs">${pres}</div></div>` +
+      `</div></section>`);
+    const nav = document.querySelector('.site-head nav'); if (nav && !nav.querySelector('[href="#sr-ranks"]')) nav.insertAdjacentHTML("beforeend", `<a href="#sr-ranks">Ranks</a>`);
   }
   const slot = (name, px, keep) => { const s = SRN.get(same(name));
     return s ? `<span class="sw-slot">${swP20(s.pr, s.lvl, px, esc_(srLabel(s)))}</span>` : keep ? `<span class="sw-slot" style="width:${px}px" aria-hidden="true"></span>` : ""; };
@@ -377,7 +401,8 @@ function swP20(pr, lvl, px, label) {
     .rk-tile .emb, .rk-tile .swb { flex: none; padding: 0 4px; }
     .claimrow { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #5865f222; border: 1px solid #5865f288; }
     .claimrow small { display: block; opacity: .8; } .claimrow .sr-tag, .claimrow .btn { white-space: nowrap; flex: none; } .claimrow .btn { margin-left: auto; } .sr-link { margin: 0 0 16px; } .sr-link .sub { margin: 4px 0 10px; }
-    .sr-msg { background: #ffffff10; border-left: 3px solid var(--yellow); padding: 8px 12px; border-radius: 6px; } #sr-how { margin-top: 16px; } #sr-how summary { cursor: pointer; } #sr-how .sub { margin: 10px 0; } .claimrow.wait { background: #ffffff0a; border-color: #ffffff33; }
+    .sr-msg { background: #ffffff10; border-left: 3px solid var(--yellow); padding: 8px 12px; border-radius: 6px; } #sr-ranks { margin-top: 28px; } .sr-pcard { grid-column: 1 / -1; } .sr-prow span { display: grid; } .sr-prow small { font: 500 12px var(--body, system-ui); opacity: .75; letter-spacing: 0; } .sr-prow { padding: 8px 0; gap: 14px; } .sr-prow .swb { margin: 0 6px; } .sr-pcard .embs { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 18px; }
+    .sr-orgbox summary { cursor: pointer; } .sr-orgbox .sr-org { margin-top: 10px; } #sr-account { margin-left: auto; } #sr-account a { color: inherit; } .claimrow.wait { background: #ffffff0a; border-color: #ffffff33; }
     .sr-tile .sr-rank { margin: 4px 0; } .sr-big.lg { padding: 0 6px; } #sr-note { margin: 0 0 8px; }
     .sr-rank { display: flex; align-items: center; gap: 16px; margin: 8px 0 4px; } .sr-big { padding: 6px 12px 0; flex: none; }
     .sr-rank b { font: 800 17px var(--display); } .sr-rank small { display: block; color: var(--dim); }
