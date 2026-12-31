@@ -106,3 +106,5 @@ body[data-look="mcm2"] .seg button[aria-pressed="true"], body[data-look="mcm2"] 
 body[data-look="mcm2"] .btn { background: linear-gradient(180deg, #e8ff70, #ffd21a); color: #000; border: 2px solid #000; }
 body[data-look="mcm2"] #latest-hero { background: linear-gradient(160deg, #1d55d8, #0a2470); border-color: #ff6a1a; }
 body[data-look="mcm2"] #city-sign { background: #ff6a1a; color: #fff; outline-color: #fff; }
+/* MTM1 and MTM2 have light grey headers: the signed-in name in dark text so it can be read */
+body[data-look="mtm1"] .site-head .account .mini, body[data-look="mtm2"] .site-head .account .mini, body[data-look="mtm1"] .site-head .account a, body[data-look="mtm2"] .site-head .account a { color: #111; }
