@@ -409,7 +409,7 @@ async function loadGame(key) {
   gameKey = key; GAME = G.id; CACHE_KEY = G.cache;
   try { localStorage.setItem("madness-crew-game", key); } catch (e) { /* fine */ }
   for (const b of $("game-tabs").children) b.setAttribute("aria-pressed", String(b.dataset.game === key));
-  document.body.classList.remove("allmode"); $("allgames").hidden = true;
+  document.body.classList.remove("allmode"); if ($("allgames")) $("allgames").hidden = true;
   if ($("head-sign")) $("head-sign").textContent = SIGN[key] || "";
   document.body.dataset.look = key; // the League look for this game (look.css)
   $("sr-link").href = "https://www.speedrun.com/" + G.web;
@@ -453,6 +453,7 @@ let allSeq = 0;
 async function showAllGames() {
   const seq = ++allSeq, back = gameKey;
   for (const b of $("game-tabs").children) b.setAttribute("aria-pressed", String(b.dataset.game === "all"));
+  if (!$("allgames")) return; // an old copy of the page is still cached: it has no All games section yet
   document.body.classList.add("allmode"); $("allgames").hidden = false;
   if ($("head-sign")) $("head-sign").textContent = "All games";
   $("status").classList.remove("err");
@@ -503,7 +504,7 @@ function start() {
     loadGame(b.dataset.game);
   });
   // find a runner: jump to their card in the game on show
-  $("find-runner").addEventListener("change", e => { const v = e.target.value.trim(), n = Object.keys(people).find(x => x.toLowerCase() === v.toLowerCase());
+  if ($("find-runner")) $("find-runner").addEventListener("change", e => { const v = e.target.value.trim(), n = Object.keys(people).find(x => x.toLowerCase() === v.toLowerCase());
     if (n) { if (document.body.classList.contains("allmode")) loadGame(gameKey).then(() => showPlayer(n, true)); else showPlayer(n, true); e.target.value = ""; } });
   $("show-all").addEventListener("click", () => { crewOnly = false; renderStandings(); });
   $("show-crew").addEventListener("click", () => { crewOnly = true; renderStandings(); });
