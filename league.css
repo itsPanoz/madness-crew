@@ -687,7 +687,7 @@ svg.emb { cursor: help; }
   -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%); animation: ccSpin 9s linear infinite; }
 .ccup.c2 .rays { animation-duration: 14s; opacity: .75; } .ccup.c3 .rays { animation-duration: 18s; opacity: .55; }
 .ccup.c1:not(.sm) img { animation: ccHop 2.4s ease-in-out infinite; }
-.lga-c.zero { opacity: .35; } .lga-c.zero .ccup > i { display: none; }
+.lga-c.zero > * { opacity: .35; } .lga-c.zero .ccup > i { display: none; }
 @keyframes ccSweep { 0%, 55% { background-position: -150% 0; } 85%, 100% { background-position: 150% 0; } }
 @keyframes ccTw { 0%, 100% { transform: scale(.2) rotate(0); opacity: 0; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
 @keyframes ccSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }

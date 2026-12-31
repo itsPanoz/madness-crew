@@ -217,10 +217,10 @@ function av(name) {
   return `<span class="av" style="background:${colour(name)}">${inner}${p.flag ? `<img class="flag" src="${esc(p.flag)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
 }
 // trophies: MM1 keeps its own car trophies; the other games use speedrun.com's trophies, as their boards there do
-// (Panoz 2026-12-31). speedrun.com has no 4th-place trophy for them, so 4th shows as "4th".
+// (Panoz 2026-12-31). speedrun.com has no 4th-place trophy, so 4th gets a green one drawn to match theirs (img/trophy-src-4.png).
 const SRC_TROPHY = ["1st", "2nd", "3rd"].map(n => `https://www.speedrun.com/images/${n}.png`);
 const cup = p => gameKey === "mm1" ? (p >= 1 && p <= 4 ? `<img class="cup" src="img/trophy-${p}.png" alt="${ord(p)}">` : "")
-  : p >= 1 && p <= 3 ? `<img class="cup src" src="${SRC_TROPHY[p - 1]}" alt="${ord(p)}">` : p === 4 ? `<span class="place cup4">4th</span>` : "";
+  : p >= 1 && p <= 3 ? `<img class="cup src" src="${SRC_TROPHY[p - 1]}" alt="${ord(p)}">` : p === 4 ? `<img class="cup src" src="img/trophy-src-4.png" alt="4th">` : "";
 const placeMark = p => cup(p) || `<span class="place">${ord(p)}</span>`;
 const nameBtn = name => `<button type="button" data-player="${esc(name)}">${esc(name)}</button>`;
 // Madness Crew members get the crew logo after their name
@@ -256,7 +256,7 @@ function renderStandings() {
   for (const s of rows) {
     h += `<tr class="${isCrew(s.name) ? "crew" : ""}"><td class="rank">${table.indexOf(s) + 1}</td>` +
       `<td class="who">${av(s.name)}${nameBtn(s.name)}${crewTag(s.name)}</td><td class="num pts">${s.pts}</td>` +
-      [1, 2, 3, 4].map(p => `<td class="num cupc c${p}${s.cups[p] ? "" : " zero"}">${p === 4 && gameKey !== "mm1" ? "" : cup(p)}<b>${s.cups[p]}</b></td>`).join("") + `<td class="num">${s.boards}</td></tr>`;
+      [1, 2, 3, 4].map(p => `<td class="num cupc c${p}${s.cups[p] ? "" : " zero"}">${cup(p)}<b>${s.cups[p]}</b></td>`).join("") + `<td class="num">${s.boards}</td></tr>`;
   }
   $("standings-table").innerHTML = h + "</tbody>";
   if ($("runner-names")) $("runner-names").innerHTML = table.map(x => `<option value="${esc(x.name)}">`).join("");
@@ -476,7 +476,7 @@ async function showAllGames() {
   const rows = Object.values(tot).filter(t => t.cups[1] + t.cups[2] + t.cups[3] + t.cups[4])
     .sort((a, b) => b.cups[1] - a.cups[1] || b.cups[2] - a.cups[2] || b.cups[3] - a.cups[3] || b.cups[4] - a.cups[4] || a.name.localeCompare(b.name));
   for (const t of rows) if (!people[t.name]) people[t.name] = { name: t.name, pic: t.pic, flag: t.flag, pts: 0, cups: [0, 0, 0, 0, 0], boards: 0, runs: [] }; // pictures for av()
-  const trophy = p => p <= 3 ? `<img class="cup src" src="${SRC_TROPHY[p - 1]}" alt="${ord(p)}">` : "";
+  const trophy = p => `<img class="cup src" src="${p <= 3 ? SRC_TROPHY[p - 1] : "img/trophy-src-4.png"}" alt="${ord(p)}">`;
   $("all-table").innerHTML = `<thead><tr><th>#</th><th>Runner</th>${[1, 2, 3, 4].map(p => `<th class="num cuph c${p}">${ord(p)}</th>`).join("")}<th>Games</th></tr></thead><tbody>` +
     rows.map((t, i) => `<tr class="${isCrew(t.name) ? "crew" : ""}"><td class="rank">${i + 1}</td><td class="who">${av(t.name)}<button type="button" data-allp="${esc(t.name)}" data-game1="${t.games[0]}">${esc(t.name)}</button>${crewTag(t.name)}</td>` +
       [1, 2, 3, 4].map(p => `<td class="num cupc c${p}${t.cups[p] ? "" : " zero"}">${trophy(p)}<b>${t.cups[p]}</b></td>`).join("") +
