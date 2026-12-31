@@ -58,6 +58,7 @@ tr.crew td.who { color: var(--yellow); }
 .av img.pic { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; display: block; object-fit: cover; }
 .av img.flag { position: absolute; right: -4px; bottom: -3px; width: 14px; height: auto; border: 1px solid #000; }
 .cup { height: 18px; width: auto; image-rendering: pixelated; vertical-align: -4px; }
+.cup.src { image-rendering: auto; height: 17px; } .cup4 { font-weight: 700; }
 .cups { display: flex; gap: 10px; align-items: center; }
 .cups span { display: inline-flex; gap: 3px; align-items: center; min-width: 34px; }
 .rank { font: 600 18px var(--display); color: var(--dim); width: 28px; }

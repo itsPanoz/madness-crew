@@ -211,7 +211,11 @@ function av(name) {
   const inner = p.pic ? `<img class="pic" src="${esc(p.pic)}" alt="" loading="lazy" onerror="this.remove()">` : esc((name[0] || "?").toUpperCase());
   return `<span class="av" style="background:${colour(name)}">${inner}${p.flag ? `<img class="flag" src="${esc(p.flag)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
 }
-const cup = p => p >= 1 && p <= 4 ? `<img class="cup" src="img/trophy-${p}.png" alt="${ord(p)}">` : "";
+// trophies: MM1 keeps its own car trophies; the other games use speedrun.com's trophies, as their boards there do
+// (Panoz 2026-12-31). speedrun.com has no 4th-place trophy for them, so 4th shows as "4th".
+const SRC_TROPHY = ["1st", "2nd", "3rd"].map(n => `https://www.speedrun.com/images/${n}.png`);
+const cup = p => gameKey === "mm1" ? (p >= 1 && p <= 4 ? `<img class="cup" src="img/trophy-${p}.png" alt="${ord(p)}">` : "")
+  : p >= 1 && p <= 3 ? `<img class="cup src" src="${SRC_TROPHY[p - 1]}" alt="${ord(p)}">` : p === 4 ? `<span class="place cup4">4th</span>` : "";
 const placeMark = p => cup(p) || `<span class="place">${ord(p)}</span>`;
 const nameBtn = name => `<button type="button" data-player="${esc(name)}">${esc(name)}</button>`;
 // Madness Crew members get the crew logo after their name
