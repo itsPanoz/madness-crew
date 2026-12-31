@@ -172,3 +172,11 @@ body.srpage .site-head #sr-account { grid-column: 2; grid-row: 2; justify-self: 
 /* all games: everyone's places added up */
 #all-table .cupc { width: 70px; } #all-table td.games img { height: 22px; margin-right: 4px; vertical-align: middle; }
 body.allmode main > *:not(#allgames):not(#status) { display: none !important; }
+
+/* Standings points chips (Panoz 2026-12-31, option B) */
+#points-rule { max-width: 640px; }
+.pr-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 0 0 4px; }
+.pr-chips > span { display: inline-flex; gap: 4px; align-items: baseline; padding: 2px 7px; border-radius: 5px; background: #ffffff12; font: 700 12px system-ui, sans-serif; color: #cfd6ff; }
+.pr-chips b { color: #ffd21a; font-size: 14px; }
+.pr-chips .p2 b { color: #e6ecf5; } .pr-chips .p3 b { color: #e08a4a; } .pr-chips .p4 b { color: #5dff9e; } .pr-chips .pafter b { color: #cfd6ff; }
+.pr-note { display: block; font-size: 12px; color: #9aa3d6; }

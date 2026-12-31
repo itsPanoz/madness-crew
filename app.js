@@ -75,7 +75,9 @@ function levelsFor(key, list) {
 const splitCat = name => { const m = String(name).match(/^(.*?)\s*\(([^)]+)\)\s*$/); return m ? { group: m[1], variant: m[2] } : { group: name, variant: "" }; };
 
 const CREW = window.CREW || {};
-const POINTS = Array.isArray(CREW.points) && CREW.points.length ? CREW.points : [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1];
+// 1st-10th score 15 down to 2; 11th and below get 1 for submitting (Panoz 2026-12-31)
+const POINTS = Array.isArray(CREW.points) && CREW.points.length ? CREW.points : [15, 12, 10, 8, 7, 6, 5, 4, 3, 2];
+const POINTS_AFTER = CREW.pointsAfter != null ? Number(CREW.pointsAfter) || 0 : 1;
 const crewSet = new Set((CREW.members || []).map(n => String(n).toLowerCase()));
 const isCrew = name => crewSet.has(String(name).toLowerCase());
 const COLS = ["#d6453f", "#2e86de", "#27ae60", "#9b59b6", "#e67e22", "#16a085", "#c0392b", "#34495e"];
@@ -83,7 +85,7 @@ const COLS = ["#d6453f", "#2e86de", "#27ae60", "#9b59b6", "#e67e22", "#16a085", 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
-const pointsFor = place => POINTS[place - 1] || 0;
+const pointsFor = place => !(place >= 1) ? 0 : place <= POINTS.length ? POINTS[place - 1] : POINTS_AFTER;
 const FULL_X = CREW.fullGame || {};
 // full-game boards: MM1 from crew.js; the other games: "All Races" boards x3, every other full-game board x2
 const fullMult = cat => gameKey === "mm1" ? Number(FULL_X[cat]) || Number(CREW.fullGameOther) || 1
@@ -490,7 +492,10 @@ document.addEventListener("click", e => { const b = e.target.closest("button[dat
   loadGame(g).then(() => showPlayer(n, true)); });
 function start() {
   if (CREW.name) { $("site-name").textContent = CREW.name; document.title = CREW.name; }
-  $("points-rule").textContent = "Points on every board: " + POINTS.join(", ") + " for 1st, 2nd, 3rd and so on. Full-game boards count extra (see Full game). Co-op runs don't score. Each game has its own standings.";
+  // option B (Panoz 2026-12-31): a chip per place in the trophy colours, one small line under
+  $("points-rule").innerHTML = `<span class="pr-chips">${POINTS.map((n, i) => `<span class="p${i + 1}">${ord(i + 1)} <b>${n}</b></span>`).join("")}` +
+    `${POINTS_AFTER ? `<span class="pafter">${ord(POINTS.length + 1)}+ <b>${POINTS_AFTER}</b></span>` : ""}</span>` +
+    `<span class="pr-note">points per board${POINTS_AFTER ? ` · ${ord(POINTS.length + 1)} and below get ${POINTS_AFTER} for submitting` : ""} · full game counts extra · co-op doesn't score</span>`;
   crewLoaded = CREW.load ? CREW.load() : Promise.resolve(null);
   // the games' logos are the tabs (Panoz 2026-12-30)
   $("game-tabs").innerHTML = GAME_KEYS.map(k => `<button type="button" data-game="${k}" aria-pressed="false" title="${esc(GAMES[k].name)}"><img src="img/games/${k}.png" alt="${esc(GAMES[k].short)}"></button>`).join("") +

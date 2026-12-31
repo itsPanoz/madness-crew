@@ -23,8 +23,9 @@ window.CREW = {
     "Blurdecai",
     "AardappelMASTER",
   ],
-  // points for 1st, 2nd, 3rd ... on every board; places after the last get 0
-  points: [15, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1],
+  // points for 1st, 2nd, 3rd ... on every board; any place after the last gets pointsAfter (1 for submitting, Panoz 2026-12-31)
+  points: [15, 12, 10, 8, 7, 6, 5, 4, 3, 2],
+  pointsAfter: 1,
   // full-game boards score their points times this (one run covers many races)
   fullGame: {
     "wkprgv2r": 3, // All Races
