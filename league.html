@@ -156,6 +156,8 @@
   document.write('<script src="league-core.js?t=' + window.FRESH + '"><\/script>');
   document.write('<script src="league-demo.js?t=' + window.FRESH + '"><\/script>');
   document.write('<script src="league.js?t=' + window.FRESH + '"><\/script>');
+  // league.html?combinedxp: a preview of League + speedrun XP, for whoever opens it (changes nothing)
+  if (/[?&]combinedxp\b/.test(location.search)) document.write('<script src="xp-preview.js?t=' + window.FRESH + '"><\/script>');
 </script>
 </body>
 </html>
