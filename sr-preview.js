@@ -142,6 +142,7 @@ function swP20(pr, lvl, px) {
       // and the ladder place moves into the League tile (Panoz 2026-12-30)
       const meta = head.querySelector(".meta"), m = meta && meta.textContent.match(/ladder (\d+\w+)/), lg = lgTile(p);
       if (meta) { const a = meta.querySelector(".xlink"); meta.textContent = ""; if (a) meta.append(a); }
+      const pe = head.querySelector(".me-pic .emb"); if (pe) pe.remove(); // the League tile shows the badge now
       head.insertAdjacentHTML("afterend", tiles(Object.assign(lg, { extra: m ? `ladder ${m[1]}` : "" }), forDriver(p)));
     };
   }
