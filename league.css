@@ -604,7 +604,7 @@ svg.emb { cursor: help; }
 #latest-hero.sr-hero .pd .av { width: 40px; height: 40px; }
 #podium { display: flex; justify-content: center; align-items: flex-end; gap: 14px; margin: 10px 0 18px; }
 #podium:empty { display: none; }
-#podium .pod { display: grid; justify-items: center; gap: 6px; width: 170px; text-align: center; }
+#podium .pod { display: grid; justify-items: center; gap: 6px; width: 210px; text-align: center; padding: 10px 12px 0; box-sizing: border-box; } /* wider, with room round the name (Panoz 2026-12-31) */
 #podium .pod > .av { width: 60px; height: 60px; font-size: 26px; border-radius: 10px; }
 #podium .pod-name { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; } #podium .pod-name .sw-slot, #podium .pod-name .crewbadge { flex: none; } #podium .pod-name button { text-overflow: clip; }
 #podium .pod-name button { all: unset; cursor: pointer; font-weight: 900; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

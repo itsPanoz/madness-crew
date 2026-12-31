@@ -349,7 +349,7 @@ function swP20(pr, lvl, px, label) {
     // podium names always fit: a long name gets a smaller size instead of running out of its box (Panoz 2026-12-31)
     requestAnimationFrame(() => { for (const b of document.querySelectorAll("#podium .pod-name button")) {
       b.style.fontSize = ""; let fs = parseFloat(getComputedStyle(b).fontSize), pod = b.closest(".pod"); if (!pod) continue;
-      while (fs > 11 && (b.scrollWidth > b.clientWidth + 1 || b.closest(".pod-name").scrollWidth > pod.clientWidth - 8)) { fs -= 1; b.style.fontSize = fs + "px"; } } });
+      while (fs > 12 && (b.scrollWidth > b.clientWidth + 1 || b.closest(".pod-name").scrollWidth > pod.clientWidth - 28)) { fs -= 1; b.style.fontSize = fs + "px"; } } });
     for (const pd of document.querySelectorAll("#latest-hero .pd")) { const b = pd.querySelector("button[data-player]"), a = pd.querySelector(".av");
       if (b && a && !pd.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player.split(" & ")[0], 40)); if (b) paint(b, b.dataset.player.split(" & ")[0]); }
     const pick = document.getElementById("pick"), head = document.querySelector("#card .card-head");
