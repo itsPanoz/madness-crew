@@ -87,3 +87,16 @@ body[data-look="mtm2"] #latest-hero { background: #0c0c0c repeating-linear-gradi
 body[data-look="mtm1"] section select, body[data-look="mtm1"] section input { background: #fff; color: #000; border: 2px solid; border-color: #404040 #fff #fff #404040; border-radius: 0; }
 /* while the league is still loading, the banner and the sign stay hidden */
 #latest-hero:empty, #city-sign:empty { display: none; }
+
+/* ===== MM3: Paris at night, midnight blue with gold edges and silver titles (Panoz 2026-12-31, option B) ===== */
+body[data-look="mm3"] { background: radial-gradient(ellipse at 30% 0, #3b2a7a 0, #141238 45%, #07061a 100%) fixed; }
+body[data-look="mm3"] .site-head { background: linear-gradient(180deg, #221a55, #0b0a24); border-bottom: 3px solid #e9b949; box-shadow: 0 0 16px rgba(233,185,73,.55); padding-bottom: 10px; }
+body[data-look="mm3"] .brand b { font: italic 900 clamp(28px, 5vw, 44px)/1 "Barlow Condensed", sans-serif; background: linear-gradient(180deg, #ffffff 0, #dfe0f0 45%, #9a9cc0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1.2px #1a1440; }
+body[data-look="mm3"] nav a { font: 800 15px "Barlow Condensed", sans-serif; letter-spacing: .08em; color: #f3dca0; }
+body[data-look="mm3"] section { --panel: rgba(14,12,40,.9); --panel2: rgba(90,70,170,.3); --line: #e9b949; --fg: #fff; --dim: #c9c2ee; --yellow: #ffd76a;
+  background: rgba(14,12,40,.9) radial-gradient(circle at 90% 0, rgba(233,185,73,.12), transparent 40%); border: 2px solid #e9b949; box-shadow: 0 0 18px rgba(233,185,73,.25); border-radius: 6px; clip-path: none; }
+body[data-look="mm3"] .sec-head h2 { font: italic 900 clamp(28px, 4vw, 38px)/1 "Barlow Condensed", sans-serif; background: linear-gradient(180deg, #fff, #c9cbe8); -webkit-background-clip: text; background-clip: text; color: transparent; text-transform: uppercase; transform: none; -webkit-text-stroke: 0; }
+body[data-look="mm3"] .seg button[aria-pressed="true"], body[data-look="mm3"] .tabs button[aria-selected="true"] { background: linear-gradient(180deg, #ffd76a, #c98a10); color: #1a1440; }
+body[data-look="mm3"] .btn { background: transparent; color: #ffd76a; border: 2px solid #e9b949; }
+body[data-look="mm3"] #latest-hero { background: linear-gradient(160deg, #2b2370, #120e36); border-color: #e9b949; }
+body[data-look="mm3"] #city-sign { background: #1f3d8a; color: #fff; outline-color: #e9b949; }

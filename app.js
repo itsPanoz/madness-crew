@@ -12,6 +12,7 @@ const API = "https://www.speedrun.com/api/v1";
 const GAMES = {
   mm1: { id: "9d33e0dl", short: "MM1", name: "Midtown Madness", web: "midtown1", sub: "Midtown Madness speedruns · Chicago · 32 races", cache: "madness-crew-v1" },
   mm2: { id: "o1yq5vdq", short: "MM2", name: "Midtown Madness 2", web: "midtown2", sub: "Midtown Madness 2 speedruns · San Francisco + London · 90 races", cache: "madness-crew-v1-mm2" },
+  mm3: { id: "46we776r", short: "MM3", name: "Midtown Madness 3", web: "midtown3", sub: "Midtown Madness 3 speedruns · Paris + Washington D.C. · missions and races", cache: "madness-crew-v1-mm3" },
   mtm1: { id: "m1zjmz36", short: "MTM1", name: "Monster Truck Madness", web: "monster_truck_madness", sub: "Monster Truck Madness speedruns · 16 events", cache: "madness-crew-v1-mtm1" },
   mtm2: { id: "46wn0l6r", short: "MTM2", name: "Monster Truck Madness 2", web: "mtm2", sub: "Monster Truck Madness 2 speedruns · 12 tracks", cache: "madness-crew-v1-mtm2" },
 };
@@ -57,6 +58,10 @@ function levelsFor(key, list) {
         name = m[3]; order = (m[1] === "SF" ? 0 : 1000) + (t >= 0 ? t : 9) * 100 + i;
       }
     } else if (key === "mtm1") mode = MTM1_TYPES[i] || "";
+    else if (key === "mm3") { // "[Paris] Delivery By Dawn", "[D.C] Rental Racers" -> the city is the type, Paris first
+      const m = name.match(/^\[([^\]]+)\]\s*(.+)$/);
+      if (m) { const dc = /^(D\.?C|Washington)/i.test(m[1]); mode = dc ? "Washington D.C." : m[1]; name = m[2]; order = (dc ? 1000 : 0) + i; }
+    }
     out[l.id] = { id: l.id, name, mode, order };
   });
   return out;
@@ -217,7 +222,7 @@ const crewTag = name => isCrew(name) ? ` <img class="crewbadge" src="img/logo.pn
 let table = [];
 let crewOnly = false;
 // the newest world record, big, with the game's city or track on a street sign (Panoz 2026-12-30)
-const SIGN = { mm1: "Chicago", mm2: "San Francisco + London", mtm1: "Tacoma Dome", mtm2: "Voodoo Island" };
+const SIGN = { mm1: "Chicago", mm2: "San Francisco + London", mtm1: "Tacoma Dome", mtm2: "Voodoo Island", mm3: "Paris + Washington D.C." };
 function renderBanner() {
   const wr = boards.concat(fullBoards).flatMap(b => b.runs.filter(r => r.place === 1 && r.date).map(r => ({ ...r, b })))
     .sort((a, c) => c.date.localeCompare(a.date))[0];

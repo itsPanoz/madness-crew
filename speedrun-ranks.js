@@ -5,8 +5,8 @@
 // Option A: the League pages show only League badges, the Speedruns page shows only stopwatches, and the driver card on both shows both.
 (() => {
   const API = "https://www.speedrun.com/api/v1";
-  const GAMES_SR = [["mm1", "9d33e0dl", "MM1"], ["mm2", "o1yq5vdq", "MM2"], ["mtm1", "m1zjmz36", "MTM1"], ["mtm2", "46wn0l6r", "MTM2"]];
-  const CACHE = "madness-sr-xp-v3"; // v3: place chart B, so every browser reads the runs again once
+  const GAMES_SR = [["mm1", "9d33e0dl", "MM1"], ["mm2", "o1yq5vdq", "MM2"], ["mm3", "46we776r", "MM3"], ["mtm1", "m1zjmz36", "MTM1"], ["mtm2", "46wn0l6r", "MTM2"]];
+  const CACHE = "madness-sr-xp-v4"; // v4: MM3 added, so every browser reads the runs again once
   // XP for the place a new PB got on the day it was set (Panoz 2026-12-31, chart B), on top of +50 a run and +100 a PB
   const PLACE_XP = [500, 450, 400, 250, 150, 100, 80, 60, 40, 20];
   let tally = null;
@@ -295,7 +295,7 @@ function swP20(pr, lvl, px, label) {
       }
     }
     // a pointer to the explanation, right where people look at the stopwatches (Panoz 2026-12-31)
-    const pointer = `<a class="sr-pointer" href="#sr-ranks">⏱ The stopwatch next to each runner is their speedrun rank, from all four games. <b>How speedrun XP works →</b></a>`;
+    const pointer = `<a class="sr-pointer" href="#sr-ranks">⏱ The stopwatch next to each runner is their speedrun rank, from all five games. <b>How speedrun XP works →</b></a>`;
     n.innerHTML = pointer + (tally ? "" : `<p class="sub">${esc_(status || "Reading runs from speedrun.com for the speedrun ranks…")} (a minute the first time)</p>`) +
       (SB.msg ? `<p class="sr-msg">${esc_(SB.msg)}</p>` : "") + box;
     drawHow();
@@ -311,7 +311,7 @@ function swP20(pr, lvl, px, label) {
       `<div class="embrow sr-prow">${swP20(21, "M", 40, "Master")}<span><b class="sr-name" data-spr="m" style="--c:#ff4d5e">Master</b><small>+ gold crown, every colour</small></span></div>`;
     foot.insertAdjacentHTML("beforebegin", `<section id="sr-ranks"><div class="sec-head"><h2>Speedrun levels &amp; prestige</h2><p class="sub">How speedrun XP works, and every speedrun stopwatch. The League has its own levels and badges.</p></div><div class="ranks">` +
       `<div class="card sr-guidecard"><h3 class="h3">How speedrun XP works</h3>` +
-      `<ol class="sr-steps"><li><b>Where it comes from.</b> Every verified run on speedrun.com in <b>MM1, MM2, MTM1 and MTM2</b> earns speedrun XP. All four games add up to one speedrun rank, and the same stopwatch shows on every game's tab.</li>` +
+      `<ol class="sr-steps"><li><b>Where it comes from.</b> Every verified run on speedrun.com in <b>MM1, MM2, MM3, MTM1 and MTM2</b> earns speedrun XP. All five games add up to one speedrun rank, and the same stopwatch shows on every game's tab.</li>` +
       `<li><b>Every run: +50.</b> Even a run that's slower than your best still gets the 50.</li>` +
       `<li><b>A new personal best: +100,</b> plus a bonus for the place it got on its board (one race or track, in one category, like Pro or Amateur) on the day you set it:</li></ol>` +
       `<table class="sr-xpt"><thead><tr><th>Place</th><th>Bonus</th><th>A new PB in total</th></tr></thead><tbody>${PLACE_XP.map((x, i) => `<tr><td>${i === 0 ? "1st (WR)" : ord_(i + 1)}</td><td>+${x}</td><td><b>${150 + x}</b></td></tr>`).join("")}<tr><td>11th and below</td><td>+0</td><td><b>150</b></td></tr></tbody></table>` +
