@@ -1,7 +1,7 @@
 // Speedrun ranks (Panoz 2026-12-30, idea B, badges placed as option A), on the League and Speedruns pages for everyone.
 // Speedruns earn their own rank: 60 levels, then a speedrun prestige (15,000 speedrun XP each, 20 of them), from every
 // verified run on speedrun.com, each scored as it stood on the day it was set (+50 a run, +100 a PB, +250 a top 3 and
-// +500 a WR, the last two only when the run beat someone else's time). League prestige doesn't change.
+// +500 a WR (Panoz 2026-12-31: every WR and top 3 counts, also on a board nobody else had run yet). League prestige doesn't change.
 // Option A: the League pages show only League badges, the Speedruns page shows only stopwatches, and the driver card on both shows both.
 (() => {
   const API = "https://www.speedrun.com/api/v1";
@@ -87,14 +87,14 @@ function swP20(pr, lvl, px, label) {
   const esc_ = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const same = s => String(s || "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
   const LGCACHE = "madness-league-lv"; // the League badges, written by the League page for the Speedruns page's driver card
-  const xpOf = o => o.runs * 50 + o.pbs * 100 + o.top3b * 250 + o.wrsb * 500;
+  const xpOf = o => o.runs * 50 + o.pbs * 100 + o.top3 * 250 + o.wrs * 500;
   const SRC = Object.assign({}, CFG_, { prestigeXp: 15000, maxPrestige: 20, masterStep: 5000 });
   const srLv = xp => { const lv = CORE_.levelFor(xp, 0, SRC); return { pr: lv.master ? 21 : lv.prestige, lvl: lv.level, master: lv.master, mlv: lv.masterLevel, into: lv.into, need: lv.need, xp }; };
   const srLabel = s => s.master ? `Speedrun Master ${s.mlv}` : s.pr ? `Speedrun P${s.pr} ${SR_P20[s.pr][0]} · Lv ${s.lvl}` : `Speedrun level ${s.lvl}`;
   const srColour = s => s.pr ? SR_P20[s.pr][1] : "#ff8a1a";
   const pct = s => s.need ? Math.round((s.into / s.need) * 100) : 100;
   const srBlock = (s, px) => `<div class="sr-rank"><span class="sr-big">${swP20(s.pr, s.lvl, px)}</span><div><b>${srLabel(s)}</b>` +
-    `<small>${s.xp.toLocaleString()} speedrun XP · ${s.o.runs} runs · ${s.o.pbs} PBs · ${s.o.top3b} top 3s · ${s.o.wrsb} WRs</small>` +
+    `<small>${s.xp.toLocaleString()} speedrun XP · ${s.o.runs} runs · ${s.o.pbs} PBs · ${s.o.top3} top 3s · ${s.o.wrs} WRs</small>` +
     `<span class="sr-bar"><i style="width:${pct(s)}%;background:${srColour(s)}"></i></span></div></div>`;
   // profile option B (Panoz 2026-12-30): two matching tiles, League on the left, Speedruns on the right
   const srShort = s => s.master ? `Master ${s.mlv}` : s.pr ? `P${s.pr} ${SR_P20[s.pr][0]} · Lv ${s.lvl}` : `Level ${s.lvl}`;
@@ -102,7 +102,7 @@ function swP20(pr, lvl, px, label) {
     (lg && lg.link ? `<div class="rk-tile"><div><span class="rk-lab">League</span><b>League driver</b><small><a href="league.html#name=${encodeURIComponent(name || "")}">See their League rank →</a></small></div></div>` :
     `<div class="rk-tile">${lg ? `${lg.html}<div><span class="rk-lab">League</span><b>${esc_(lg.label)}</b><small>${lg.xp.toLocaleString()} XP${lg.extra ? ` · ${lg.extra}` : ""}</small>${lg.pct != null ? `<span class="sr-bar"><i style="width:${lg.pct}%;background:${lg.col}"></i></span>` : ""}</div>`
       : `<div><span class="rk-lab">League</span><b>Not in the League yet</b><small>Race in the League to get a League rank</small></div>`}</div>`) +
-    `<div class="rk-tile">${s ? `${swP20(s.pr, s.lvl, 44, srLabel(s))}<div><span class="rk-lab">Speedruns</span><b>${srShort(s)}</b><small>${s.xp.toLocaleString()} XP · ${s.o.wrsb} WR${s.o.wrsb === 1 ? "" : "s"}</small>` +
+    `<div class="rk-tile">${s ? `${swP20(s.pr, s.lvl, 44, srLabel(s))}<div><span class="rk-lab">Speedruns</span><b>${srShort(s)}</b><small>${s.xp.toLocaleString()} XP · ${s.o.wrs} WR${s.o.wrs === 1 ? "" : "s"}</small>` +
       `<span class="sr-bar"><i style="width:${pct(s)}%;background:${srColour(s)}"></i></span></div>`
       : `<div><span class="rk-lab">Speedruns</span><b>No speedrun rank yet</b><small>Verified runs on speedrun.com give a speedrun rank</small></div>`}</div></div>`;
   const lgTile = p => { const lv = p.lv; return { html: emblem(lv, 44), xp: lv.xp, claimed: !!p.user_id, pct: lv.need ? Math.round((lv.into / lv.need) * 100) : 100, col: lv.master ? CORE.MASTER.colour : lv.prestige ? lv.rank.colour : "#ecd628",
@@ -304,7 +304,7 @@ function swP20(pr, lvl, px, label) {
       `<div class="embrow sr-prow">${swP20(21, 60, 40, "Master")}<span><b class="sr-name" data-spr="m" style="--c:#ff4d5e">Master</b><small>+ gold crown, every colour</small></span></div>`;
     foot.insertAdjacentHTML("beforebegin", `<section id="sr-ranks"><div class="sec-head"><h2>Speedrun levels &amp; prestige</h2><p class="sub">How speedrun XP works, and every speedrun stopwatch. The League has its own levels and badges.</p></div><div class="ranks">` +
       `<div class="card"><h3 class="h3">Earning speedrun XP</h3><ul class="xp"><li>Every verified run <b>+50</b></li><li>A new personal best <b>+100</b></li><li>Top 3 on its board <b>+250</b></li><li>A world record <b>+500</b></li></ul>` +
-      `<p class="mini">Every run on speedrun.com, in all four games, counts, scored as it stood on the day it was set. Top 3 and WR points only count when the run beat someone else's time. Losing a record later doesn't take XP away.</p></div>` +
+      `<p class="mini">Every run on speedrun.com, in all four games, counts, scored as it stood on the day it was set. Losing a record later doesn't take XP away.</p></div>` +
       `<div class="card"><h3 class="h3">Levels</h3><p class="mini">${R.max} levels, ${R.perPrestige.toLocaleString()} speedrun XP from 1 to ${R.max}. Each level costs a bit more than the last. The stopwatch's colour changes every 10 levels.</p><div class="embs">${lv}</div></div>` +
       `<div class="card sr-pcard"><h3 class="h3">Prestige</h3><p class="mini">At level ${R.max} you prestige automatically: back to level 1 with a new stopwatch and your name in its colour. Extra XP carries over. Each prestige adds something to the stopwatch, and after P${R.maxPrestige} at level ${R.max} you become Master. Hover any stopwatch on the site to see its rank.</p><div class="embs">${pres}</div></div>` +
       `</div></section>`);
