@@ -1,12 +1,14 @@
 // Speedrun ranks (Panoz 2026-12-30, idea B, badges placed as option A), on the League and Speedruns pages for everyone.
 // Speedruns earn their own rank: 60 levels, then a speedrun prestige (15,000 speedrun XP each, 20 of them), from every
 // verified run on speedrun.com, each scored as it stood on the day it was set (+50 a run, +100 a PB, +250 a top 3 and
-// +500 a WR (Panoz 2026-12-31: every WR and top 3 counts, also on a board nobody else had run yet). League prestige doesn't change.
+// a place bonus from chart B: 500 for a WR, 450 for 2nd, 400 for 3rd, down to 20 for 10th (Panoz 2026-12-31). League prestige doesn't change.
 // Option A: the League pages show only League badges, the Speedruns page shows only stopwatches, and the driver card on both shows both.
 (() => {
   const API = "https://www.speedrun.com/api/v1";
   const GAMES_SR = [["mm1", "9d33e0dl", "MM1"], ["mm2", "o1yq5vdq", "MM2"], ["mtm1", "m1zjmz36", "MTM1"], ["mtm2", "46wn0l6r", "MTM2"]];
-  const CACHE = "madness-sr-xp-v2";
+  const CACHE = "madness-sr-xp-v3"; // v3: place chart B, so every browser reads the runs again once
+  // XP for the place a new PB got on the day it was set (Panoz 2026-12-31, chart B), on top of +50 a run and +100 a PB
+  const PLACE_XP = [500, 450, 400, 250, 150, 100, 80, 60, 40, 20];
   let tally = null;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function get(url) {
@@ -42,7 +44,7 @@
     for (const r of runs) {
       const best = boards.get(r.board) || boards.set(r.board, new Map()).get(r.board);
       for (const n of r.names) {
-        const k = n.toLowerCase(), o = tally[k] || (tally[k] = { name: n, runs: 0, pbs: 0, top3: 0, wrs: 0, top3b: 0, wrsb: 0 });
+        const k = n.toLowerCase(), o = tally[k] || (tally[k] = { name: n, runs: 0, pbs: 0, top3: 0, wrs: 0, top3b: 0, wrsb: 0, placeXp: 0 });
         o.runs++;
         const prev = best.get(k);
         if (prev != null && r.t >= prev) continue; // not a PB: only the run counts
@@ -50,6 +52,7 @@
         best.set(k, r.t);
         o.pbs++;
         if (place === 1) o.wrs++; else if (place <= 3) o.top3++;
+        o.placeXp += PLACE_XP[place - 1] || 0; // the place chart (B)
         if (beaten > 0) { if (place === 1) o.wrsb++; else if (place <= 3) o.top3b++; } // a WR / top 3 that beat someone's time
       }
     }
@@ -85,9 +88,10 @@ function swP20(pr, lvl, px, label) {
   const PAGE = /league\.html/.test(location.pathname) ? "league" : "speedruns";
   const CORE_ = window.LeagueCore, CFG_ = window.LEAGUE || {};
   const esc_ = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ord_ = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
   const same = s => String(s || "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
   const LGCACHE = "madness-league-lv"; // the League badges, written by the League page for the Speedruns page's driver card
-  const xpOf = o => o.runs * 50 + o.pbs * 100 + o.top3 * 250 + o.wrs * 500;
+  const xpOf = o => o.runs * 50 + o.pbs * 100 + (o.placeXp || 0);
   const SRC = Object.assign({}, CFG_, { prestigeXp: 15000, maxPrestige: 20, masterStep: 5000 });
   const srLv = xp => { const lv = CORE_.levelFor(xp, 0, SRC); return { pr: lv.master ? 21 : lv.prestige, lvl: lv.level, master: lv.master, mlv: lv.masterLevel, into: lv.into, need: lv.need, xp }; };
   const srLabel = s => s.master ? `Speedrun Master ${s.mlv}` : s.pr ? `Speedrun P${s.pr} ${SR_P20[s.pr][0]} · Lv ${s.lvl}` : `Speedrun level ${s.lvl}`;
@@ -303,8 +307,9 @@ function swP20(pr, lvl, px, label) {
     const pres = [...Array(20).keys()].map(i => i + 1).map(i => `<div class="embrow sr-prow">${swP20(i, 60, 40, `P${i} ${SR_P20[i][0]}`)}<span><b style="color:${SR_P20[i][1]}">P${i} ${SR_P20[i][0]}</b>${ADDS[i] ? `<small>${ADDS[i]}</small>` : ""}</span></div>`).join("") +
       `<div class="embrow sr-prow">${swP20(21, 60, 40, "Master")}<span><b class="sr-name" data-spr="m" style="--c:#ff4d5e">Master</b><small>+ gold crown, every colour</small></span></div>`;
     foot.insertAdjacentHTML("beforebegin", `<section id="sr-ranks"><div class="sec-head"><h2>Speedrun levels &amp; prestige</h2><p class="sub">How speedrun XP works, and every speedrun stopwatch. The League has its own levels and badges.</p></div><div class="ranks">` +
-      `<div class="card"><h3 class="h3">Earning speedrun XP</h3><ul class="xp"><li>Every verified run <b>+50</b></li><li>A new personal best <b>+100</b></li><li>Top 3 on its board <b>+250</b></li><li>A world record <b>+500</b></li></ul>` +
-      `<p class="mini">Every run on speedrun.com, in all four games, counts, scored as it stood on the day it was set. Losing a record later doesn't take XP away.</p></div>` +
+      `<div class="card"><h3 class="h3">Earning speedrun XP</h3><ul class="xp"><li>Every verified run <b>+50</b></li><li>A new personal best <b>+100</b>, plus its place:</li></ul>` +
+      `<table class="sr-xpt"><tbody>${PLACE_XP.map((x, i) => `<tr><td>${i === 0 ? "1st (WR)" : ord_(i + 1)}</td><td><b>+${x}</b></td></tr>`).join("")}<tr><td>11th and below</td><td>+0</td></tr></tbody></table>` +
+      `<p class="mini">Every run on speedrun.com, in all four games, counts, with the place it got on the day it was set. Losing a record or a place later doesn't take XP away.</p></div>` +
       `<div class="card"><h3 class="h3">Levels</h3><p class="mini">${R.max} levels, ${R.perPrestige.toLocaleString()} speedrun XP from 1 to ${R.max}. Each level costs a bit more than the last. The stopwatch's colour changes every 10 levels.</p><div class="embs">${lv}</div></div>` +
       `<div class="card sr-pcard"><h3 class="h3">Prestige</h3><p class="mini">At level ${R.max} you prestige automatically: back to level 1 with a new stopwatch and your name in its colour. Extra XP carries over. Each prestige adds something to the stopwatch, and after P${R.maxPrestige} at level ${R.max} you become Master. Hover any stopwatch on the site to see its rank.</p><div class="embs">${pres}</div></div>` +
       `</div></section>`);
@@ -401,7 +406,7 @@ function swP20(pr, lvl, px, label) {
     .rk-tile .emb, .rk-tile .swb { flex: none; padding: 0 4px; }
     .claimrow { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #5865f222; border: 1px solid #5865f288; }
     .claimrow small { display: block; opacity: .8; } .claimrow .sr-tag, .claimrow .btn { white-space: nowrap; flex: none; } .claimrow .btn { margin-left: auto; } .sr-link { margin: 0 0 16px; } .sr-link .sub { margin: 4px 0 10px; }
-    .sr-msg { background: #ffffff10; border-left: 3px solid var(--yellow); padding: 8px 12px; border-radius: 6px; } #sr-ranks { margin-top: 28px; } .sr-pcard { grid-column: 1 / -1; } .sr-prow span { display: grid; } .sr-prow small { font: 500 12px var(--body, system-ui); opacity: .75; letter-spacing: 0; } .sr-prow { padding: 8px 0; gap: 14px; } .sr-prow .swb { margin: 0 6px; } .sr-pcard .embs { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 18px; }
+    .sr-msg { background: #ffffff10; border-left: 3px solid var(--yellow); padding: 8px 12px; border-radius: 6px; } #sr-ranks { margin-top: 28px; } .sr-pcard { grid-column: 1 / -1; } .sr-xpt { border-collapse: collapse; width: 100%; max-width: 320px; font-size: 14px; } .sr-xpt td { padding: 3px 8px; border-bottom: 1px solid #ffffff14; } .sr-xpt td:last-child { text-align: right; color: var(--yellow); } .sr-prow span { display: grid; } .sr-prow small { font: 500 12px var(--body, system-ui); opacity: .75; letter-spacing: 0; } .sr-prow { padding: 8px 0; gap: 14px; } .sr-prow .swb { margin: 0 6px; } .sr-pcard .embs { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 18px; }
     .sr-orgbox summary { cursor: pointer; } .sr-orgbox .sr-org { margin-top: 10px; } #sr-account { margin-left: auto; } #sr-account a { color: inherit; } .claimrow.wait { background: #ffffff0a; border-color: #ffffff33; }
     .sr-tile .sr-rank { margin: 4px 0; } .sr-big.lg { padding: 0 6px; } #sr-note { margin: 0 0 8px; }
     .sr-rank { display: flex; align-items: center; gap: 16px; margin: 8px 0 4px; } .sr-big { padding: 6px 12px 0; flex: none; }
@@ -422,7 +427,7 @@ function swP20(pr, lvl, px, label) {
     const all = {};
     for (const [, id, label] of GAMES_SR) {
       const t = replay(await gameRuns(id, label));
-      for (const [k, o] of Object.entries(t)) { const a = all[k] || (all[k] = { name: o.name, runs: 0, pbs: 0, top3: 0, wrs: 0, top3b: 0, wrsb: 0 }); for (const f of ["runs", "pbs", "top3", "wrs", "top3b", "wrsb"]) a[f] += o[f]; }
+      for (const [k, o] of Object.entries(t)) { const a = all[k] || (all[k] = { name: o.name, runs: 0, pbs: 0, top3: 0, wrs: 0, top3b: 0, wrsb: 0, placeXp: 0 }); for (const f of ["placeXp", "runs", "pbs", "top3", "wrs", "top3b", "wrsb"]) a[f] += o[f]; }
     }
     tally = all;
     try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tally: all })); } catch (e) { /* full */ }
