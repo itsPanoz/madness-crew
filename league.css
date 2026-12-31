@@ -657,3 +657,11 @@ svg.emb { cursor: help; }
 #ladder-table .sx b { font: 800 22px var(--display); color: var(--yellow); } #ladder-table .sx span { font-size: 12px; color: var(--dim); }
 @media (max-width: 640px) { #ladder-table .sheet-in { grid-template-columns: repeat(2, 1fr); } #ladder-table .who .av { width: 32px; height: 32px; } }
 #ladder-table .sheet-in.c3 { grid-template-columns: repeat(3, 1fr); } @media (max-width: 640px) { #ladder-table .sheet-in.c3 { grid-template-columns: repeat(2, 1fr); } }
+
+/* level badges (before prestige) animate too: a light sweep, and a glow that grows with the level band (Panoz 2026-12-30) */
+.emb.t0 .e-sheen { animation: e-sweep 7s ease-in-out infinite; }
+.emb.t0.lt2 .e-sheen, .emb.t0.lt3 .e-sheen { animation-duration: 5.5s; }
+.emb.t0.lt4 .e-sheen, .emb.t0.lt5 .e-sheen { animation-duration: 4s; }
+.emb.t0.lt3 { animation: e-glow 4.5s ease-in-out infinite; }
+.emb.t0.lt4 { animation: e-glow 3.5s ease-in-out infinite; }
+.emb.t0.lt5 { animation: e-glow 2.6s ease-in-out infinite; }

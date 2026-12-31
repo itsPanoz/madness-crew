@@ -261,11 +261,10 @@ function gameTag(g) {
 const EMB_SPARKS = `<g class="e-sparks" fill="#fff">` + [[4, 5, 1], [28, 9, 0.8], [6, 27, 0.7]].map(([x, y, k], i) =>
   `<path class="e-sp e-sp${i}" d="M${x} ${y - 3 * k} L${x + k} ${y - k} L${x + 3 * k} ${y} L${x + k} ${y + k} L${x} ${y + 3 * k} L${x - k} ${y + k} L${x - 3 * k} ${y} L${x - k} ${y - k} Z"/>`).join("") + `</g>`;
 // the moving parts around a prestige badge: colour pulses (P4+), a light sweep, rising sparks (P7+), circling sparks (P16+)
-let embN = 0;
+let embN = 0, lvTierClass = "", lvTierColour = "";
 const LV_TIERS = ["#8f9c93", "#46dc5a", "#3d8bfd", "#ecd628", "#ff8a1a", "#ff4d4d"]; // grey, green, blue, yellow, orange, red: heats up to the top
 function embFx(tier, body) {
-  if (tier === "t0") return body;
-  const lvl = { t1: 1, t2: 2, t3: 3, t4: 4, t5: 5, t6: 6, tm: 7 }[tier], id = "emc" + (++embN);
+  const lvl = { t0: 0, t1: 1, t2: 2, t3: 3, t4: 4, t5: 5, t6: 6, tm: 7 }[tier], id = "emc" + (++embN); // t0: level badges, a light sweep only
   const shape = (body.match(/<path [^>]*d="([^"]+)"/) || [])[1] || "";
   const scaled = /scale\(0\.86\)/.test(body) ? ` transform="translate(16 16) scale(0.86) translate(-16 -16)"` : "";
   const rips = lvl >= 2 ? `<g class="e-rips">${(lvl >= 4 ? [0, 1] : [0]).map(i => `<circle class="e-rip e-rip${i}" cx="16" cy="16" r="11" fill="none" stroke="${"var(--c)"}" stroke-width="1.4"/>`).join("")}</g>` : "";
@@ -291,6 +290,7 @@ function emblem(lv, px) {
     // 1–10 grey, 11–20 green, 21–30 blue, 31–40 yellow, 41–50 orange, 51–60 red (Panoz 2026-12-30)
     const t = Math.min(5, Math.floor((lv.level - 1) / 10));
     const tier = LV_TIERS[t], gid = "lvg" + (++embN);
+    lvTierClass = " lt" + t; lvTierColour = tier;
     const hex = [0, 1, 2, 3, 4, 5].map(i => { const a = (Math.PI / 3) * i - Math.PI / 2; return (16 + 14 * Math.cos(a)).toFixed(1) + " " + (16 + 14 * Math.sin(a)).toFixed(1); }).join(" L");
     body = `<defs><radialGradient id="${gid}" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#2c3640"/><stop offset="1" stop-color="#11161b"/></radialGradient></defs>` +
       `<path d="M${hex} Z" fill="url(#${gid})" stroke="${tier}" stroke-width="2" stroke-linejoin="round"/>` +
@@ -319,7 +319,7 @@ function emblem(lv, px) {
   const label = lv.master ? `${lv.rank.name} ${lv.masterLevel}` : lv.prestige ? (lv.showP ? `Prestige ${lv.prestige} · ${lv.rank.name}` : `Prestige ${lv.prestige} · ${lv.rank.name} · Level ${lv.level}`) : `Level ${lv.level}`;
   // animation tier: the higher the prestige, the more it moves (Panoz 2026-12-30)
   const tier = embTier(lv);
-  return `<svg class="emb ${tier}" style="--c:${c}" width="${s}" height="${s}" viewBox="0 0 32 32" role="img" aria-label="${esc(label)}">${embFx(tier, body)}</svg>`;
+  return `<svg class="emb ${tier}${lv.prestige === 0 && !lv.master ? lvTierClass : ""}" style="--c:${lv.prestige === 0 && !lv.master ? lvTierColour : c}" width="${s}" height="${s}" viewBox="0 0 32 32" role="img" aria-label="${esc(label)}">${embFx(tier, body)}</svg>`;
 }
 const lvText = lv => lv.master ? `Master ${lv.masterLevel}` : (lv.prestige ? `P${lv.prestige} · ` : "") + `Lv ${lv.level}`;
 const nameStyle = p => p.lv.prestige >= 1 || p.lv.master ? ` data-pt="${embTier(p.lv)}" data-p="${p.lv.master ? "m" : p.lv.prestige}" style="color:${p.lv.rank.colour};--c:${p.lv.rank.colour}"` : "";

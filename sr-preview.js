@@ -154,7 +154,7 @@ function swP20(pr, lvl, px) {
 @keyframes sw-twinkle { 0%,100% { transform: scale(1) rotate(0) } 50% { transform: scale(1.35) rotate(36deg) } }
 @keyframes sw-rain { to { filter: hue-rotate(360deg) drop-shadow(0 0 6px var(--c)) } }
 /* B: Ticking + flair - every stopwatch ticks; the higher the prestige the faster it ticks and the brighter it glows */
-.swb[data-pr="0"] .sw-tick { animation: sw-tick 12s steps(60) infinite }
+.swb[data-pr="0"] .sw-tick { animation: sw-tick 6s steps(60) infinite } .swb[data-pr="0"] { animation: sw-glow 5s ease-in-out infinite }
 .swb[data-pr="1"] .sw-tick, .swb[data-pr="2"] .sw-tick, .swb[data-pr="3"] .sw-tick { animation: sw-tick 8s steps(60) infinite }
 .swb[data-pr="1"], .swb[data-pr="2"], .swb[data-pr="3"] { animation: sw-glow 4s ease-in-out infinite }
 .swb[data-pr="4"] .sw-tick, .swb[data-pr="5"] .sw-tick, .swb[data-pr="6"] .sw-tick { animation: sw-tick 5s steps(60) infinite }
@@ -163,7 +163,7 @@ function swP20(pr, lvl, px) {
 .swb[data-pr="7"], .swb[data-pr="8"], .swb[data-pr="9"] { animation: sw-glow 2s ease-in-out infinite }
 .swb[data-pr="10"] .sw-tick { animation: sw-tick 2s linear infinite } .swb[data-pr="10"] { animation: sw-glow 1.5s ease-in-out infinite }
 
-.swb[data-pr="2"] .sw-pulse, .swb[data-pr="3"] .sw-pulse { animation: sw-pulse 3s ease-out infinite }
+.swb[data-pr="1"] .sw-pulse, .swb[data-pr="2"] .sw-pulse, .swb[data-pr="3"] .sw-pulse { animation: sw-pulse 3s ease-out infinite }
 .swb[data-pr="4"] .sw-wl, .swb[data-pr="5"] .sw-wl, .swb[data-pr="6"] .sw-wl { animation: sw-flapL 1.6s ease-in-out infinite }
 .swb[data-pr="4"] .sw-wr, .swb[data-pr="5"] .sw-wr, .swb[data-pr="6"] .sw-wr { animation: sw-flapR 1.6s ease-in-out infinite }
 .swb[data-pr="4"] .sw-pulse, .swb[data-pr="5"] .sw-pulse, .swb[data-pr="6"] .sw-pulse { animation: sw-pulse 2.4s ease-out infinite }
@@ -174,6 +174,24 @@ function swP20(pr, lvl, px) {
 .swb[data-pr="10"] .sw-pulse { animation: sw-pulse 1.2s ease-out infinite } .swb[data-pr="10"] .sw-star { animation: sw-twinkle 1.4s ease-in-out infinite }
 .swb[data-pr="10"] { animation: sw-rain 3s linear infinite }
 
+    /* P11-P20: the same as P1-P10 */
+.swb[data-pr="11"] .sw-tick, .swb[data-pr="12"] .sw-tick, .swb[data-pr="13"] .sw-tick { animation: sw-tick 8s steps(60) infinite }
+.swb[data-pr="11"], .swb[data-pr="12"], .swb[data-pr="13"] { animation: sw-glow 4s ease-in-out infinite }
+.swb[data-pr="14"] .sw-tick, .swb[data-pr="15"] .sw-tick, .swb[data-pr="16"] .sw-tick { animation: sw-tick 5s steps(60) infinite }
+.swb[data-pr="14"], .swb[data-pr="15"], .swb[data-pr="16"] { animation: sw-glow 3s ease-in-out infinite }
+.swb[data-pr="17"] .sw-tick, .swb[data-pr="18"] .sw-tick, .swb[data-pr="19"] .sw-tick { animation: sw-tick 3s steps(60) infinite }
+.swb[data-pr="17"], .swb[data-pr="18"], .swb[data-pr="19"] { animation: sw-glow 2s ease-in-out infinite }
+.swb[data-pr="20"] .sw-tick { animation: sw-tick 2s linear infinite } .swb[data-pr="20"] { animation: sw-glow 1.5s ease-in-out infinite }
+.swb[data-pr="11"] .sw-pulse, .swb[data-pr="12"] .sw-pulse, .swb[data-pr="13"] .sw-pulse { animation: sw-pulse 3s ease-out infinite }
+.swb[data-pr="14"] .sw-wl, .swb[data-pr="15"] .sw-wl, .swb[data-pr="16"] .sw-wl { animation: sw-flapL 1.6s ease-in-out infinite }
+.swb[data-pr="14"] .sw-wr, .swb[data-pr="15"] .sw-wr, .swb[data-pr="16"] .sw-wr { animation: sw-flapR 1.6s ease-in-out infinite }
+.swb[data-pr="14"] .sw-pulse, .swb[data-pr="15"] .sw-pulse, .swb[data-pr="16"] .sw-pulse { animation: sw-pulse 2.4s ease-out infinite }
+.swb[data-pr="17"] .sw-wl, .swb[data-pr="18"] .sw-wl, .swb[data-pr="19"] .sw-wl, .swb[data-pr="20"] .sw-wl { animation: sw-flapL 1.1s ease-in-out infinite }
+.swb[data-pr="17"] .sw-wr, .swb[data-pr="18"] .sw-wr, .swb[data-pr="19"] .sw-wr, .swb[data-pr="20"] .sw-wr { animation: sw-flapR 1.1s ease-in-out infinite }
+.swb[data-pr="17"] .sw-laurel, .swb[data-pr="18"] .sw-laurel, .swb[data-pr="19"] .sw-laurel, .swb[data-pr="20"] .sw-laurel { animation: sw-laurel 1.6s ease-in-out infinite }
+.swb[data-pr="17"] .sw-pulse, .swb[data-pr="18"] .sw-pulse, .swb[data-pr="19"] .sw-pulse { animation: sw-pulse 1.8s ease-out infinite }
+.swb[data-pr="20"] .sw-pulse { animation: sw-pulse 1.2s ease-out infinite } .swb[data-pr="20"] .sw-star { animation: sw-twinkle 1.4s ease-in-out infinite }
+.swb[data-pr="20"] { animation: sw-rain 3s linear infinite }
     .who .sw-slot { display: inline-grid; place-items: center; padding: 0 7px; margin: 0 2px; flex: none; box-sizing: content-box; }
     .sr-rank { display: flex; align-items: center; gap: 16px; margin: 8px 0 4px; } .sr-big { padding: 6px 12px 0; flex: none; }
     .sr-rank b { font: 800 17px var(--display); } .sr-rank small { display: block; color: var(--dim); }
