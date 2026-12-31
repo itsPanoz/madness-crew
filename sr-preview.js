@@ -60,7 +60,7 @@
 // speedrun prestiges, in order: 20 different colours (only P2 is silver; P20 shifts through every colour), and the extras only ever add up
 const SR_P20 = [null, ["Pacer", "#c47a3a", "#ffb27a"], ["Splitter", "#c9d1d6", "#ffffff"], ["Sub-Ten", "#ecd628", "#fff3a0"], ["Route Master", "#2ecc71", "#b6ffd0"], ["Frame Perfect", "#3d8bfd", "#9fd0ff"], ["Record Breaker", "#ff4d5e", "#ffb0b8"], ["Clock Killer", "#b26bff", "#e2c6ff"], ["Shadow Split", "#14d8c4", "#b0fff5"], ["Time Bender", "#ff7a1a", "#ffd84a"], ["Untouchable", "#ff2fd0", "#ffd1f4"], ["Splitsecond", "#94a3ff", "#3d8bfd"], ["Ghost Racer", "#a3e635", "#ecd628"], ["Timeless", "#ff8fa3", "#ffd84a"], ["Warp Driver", "#ffb000", "#ff4d1a"], ["Lightspeed", "#00e5ff", "#ffffff"], ["Overclock", "#e0143c", "#ffb000"], ["Zero Frame", "#7c3aed", "#00e5ff"], ["Chrono King", "#39ff14", "#ecd628"], ["Hypersonic", "#00ffa3", "#3d8bfd"], ["Speed Legend", "#ffd84a", "#ff2fd0"], ["Master", "#ff4d5e", "#ffd84a"]];  // 1-20, then 21 = Master
 const SW_T = ["#8f9c93", "#46dc5a", "#3d8bfd", "#ecd628", "#ff8a1a", "#ff4d4d"];
-function swP20(pr, lvl, px) {
+function swP20(pr, lvl, px, label) {
   const c2 = pr ? SR_P20[pr][2] : "#fff", c = pr ? SR_P20[pr][1] : SW_T[Math.min(5, Math.floor((lvl - 1) / 10))];
   const feathers = pr >= 10 ? 3 : pr >= 7 ? 2 : pr >= 4 ? 1 : 0;           // wings: 1 feather at P4, 2 at P7, 3 at P10
   const leaves = pr >= 13 ? 3 : pr >= 10 ? 2 : 0;                            // laurel from P10, fuller from P13
@@ -72,7 +72,7 @@ function swP20(pr, lvl, px) {
   const rays = pr >= 20 ? [...Array(12)].map((_, i) => { const a = (Math.PI / 6) * i; return `<line x1="${(16 + 20.5 * Math.cos(a)).toFixed(1)}" y1="${(18 + 20.5 * Math.sin(a)).toFixed(1)}" x2="${(16 + 23.5 * Math.cos(a)).toFixed(1)}" y2="${(18 + 23.5 * Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/>`; }).join("") : "";
   const face = pr ? `<circle cx="16" cy="18" r="13" fill="${c}" stroke="#101410" stroke-width="1.2"/><circle cx="16" cy="18" r="9.6" fill="#101410" stroke="${c2}" stroke-width="1.6"/>`
     : `<circle cx="16" cy="18" r="13" fill="#11161b" stroke="${c}" stroke-width="2.4"/><circle cx="16" cy="18" r="10" fill="none" stroke="${c}" stroke-width=".7" stroke-dasharray="1 2.14" opacity=".8"/>`;
-  return `<svg class="swb" data-pr="${pr}" style="--c:${c};overflow:visible;flex:none" viewBox="0 0 32 32" width="${px}" height="${px}">` +
+  return `<svg class="swb" data-pr="${pr}"${label ? ` role="img" aria-label="${label}"` : ""} style="--c:${c};overflow:visible;flex:none" viewBox="0 0 32 32" width="${px}" height="${px}">` +
     `<g class="sw-body"><g class="sw-rays">${rays}</g>` +
     (pr >= 16 ? `<circle class="sw-ring2" cx="16" cy="18" r="19.4" fill="none" stroke="${c}" stroke-width=".9" stroke-dasharray="2.2 1.6"/>` : "") +
     (pr >= 13 ? `<circle cx="16" cy="18" r="17.4" fill="none" stroke="${c2}" stroke-width="1.3"/>` : "") +
@@ -102,7 +102,7 @@ function swP20(pr, lvl, px) {
   const tiles = (lg, s) => `<div class="rk-tiles">` +
     `<div class="rk-tile">${lg ? `${lg.html}<div><span class="rk-lab">League</span><b>${esc_(lg.label)}</b><small>${lg.xp.toLocaleString()} XP${lg.extra ? ` · ${lg.extra}` : ""}</small>${lg.pct != null ? `<span class="sr-bar"><i style="width:${lg.pct}%;background:${lg.col}"></i></span>` : ""}</div>`
       : `<div><span class="rk-lab">League</span><b>Not in the League yet</b><small>Race in the League to get a League rank</small></div>`}</div>` +
-    `<div class="rk-tile">${s ? `${swP20(s.pr, s.lvl, 44)}<div><span class="rk-lab">Speedruns</span><b>${srShort(s)}</b><small>${s.xp.toLocaleString()} XP · ${s.o.wrsb} WR${s.o.wrsb === 1 ? "" : "s"}</small>` +
+    `<div class="rk-tile">${s ? `${swP20(s.pr, s.lvl, 44, srLabel(s))}<div><span class="rk-lab">Speedruns</span><b>${srShort(s)}</b><small>${s.xp.toLocaleString()} XP · ${s.o.wrsb} WR${s.o.wrsb === 1 ? "" : "s"}</small>` +
       `<span class="sr-bar"><i style="width:${pct(s)}%;background:${srColour(s)}"></i></span></div>`
       : `<div><span class="rk-lab">Speedruns</span><b>No speedrun rank yet</b><small>Verified runs on speedrun.com give a speedrun rank</small></div>`}</div></div>`;
   const lgTile = p => { const lv = p.lv; return { html: emblem(lv, 44), xp: lv.xp, claimed: !!p.user_id, pct: lv.need ? Math.round((lv.into / lv.need) * 100) : 100, col: lv.master ? CORE.MASTER.colour : lv.prestige ? lv.rank.colour : "#ecd628",
@@ -179,16 +179,23 @@ function swP20(pr, lvl, px) {
       `<div class="row"><button type="button" class="btn sr-discord" disabled title="Works once this is installed">Sign in with Discord</button></div></div>`;
   }
   const slot = (name, px, keep) => { const s = SRN.get(same(name));
-    return s ? `<span class="sw-slot" title="${esc_(srLabel(s))}">${swP20(s.pr, s.lvl, px)}</span>` : keep ? `<span class="sw-slot" style="width:${px}px" aria-hidden="true"></span>` : ""; };
+    return s ? `<span class="sw-slot">${swP20(s.pr, s.lvl, px, esc_(srLabel(s)))}</span>` : keep ? `<span class="sw-slot" style="width:${px}px" aria-hidden="true"></span>` : ""; };
+  // speedrun names take their speedrun prestige's colour, like League names do (P10 and up shine in both colours, Master cycles)
+  function paint(btn, name) {
+    const s = SRN.get(same(name || btn.dataset.player)); if (!s || !s.pr) return;
+    const [, c, c2] = SR_P20[s.pr];
+    btn.classList.add("sr-name"); btn.dataset.spr = s.pr >= 21 ? "m" : s.pr >= 10 ? "hi" : "lo";
+    btn.style.setProperty("--c", c); btn.style.setProperty("--c2", c2); btn.style.color = c;
+  }
   function decorate() {
     if (!SRN.size) return;
     // standings: every row gets a slot, so names stay lined up
     for (const td of document.querySelectorAll("#standings-table td.who")) { const b = td.querySelector("button[data-player]"), a = td.querySelector(".av");
-      if (b && a && !td.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 34, true)); }
+      if (b && a && !td.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 44, true)); paint(b); }
     for (const pn of document.querySelectorAll("#podium .pod-name")) { const b = pn.querySelector("button[data-player]");
-      if (b && !pn.querySelector(".sw-slot")) b.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 28)); }
+      if (b && !pn.querySelector(".sw-slot")) b.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 30)); paint(b); }
     for (const pd of document.querySelectorAll("#latest-hero .pd")) { const b = pd.querySelector("button[data-player]"), a = pd.querySelector(".av");
-      if (b && a && !pd.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player.split(" & ")[0], 40)); }
+      if (b && a && !pd.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player.split(" & ")[0], 40)); paint(b, b.dataset.player.split(" & ")[0]); }
     const pick = document.getElementById("pick"), head = document.querySelector("#card .card-head");
     if (pick && head && !document.querySelector("#card .rk-tiles")) {
       const name = pick.value, s = SRN.get(same(name));
@@ -197,6 +204,7 @@ function swP20(pr, lvl, px) {
       const claim = lg && lg.claimed ? "" : `<div class="claimrow"><span class="sr-tag">Not claimed yet</span><div><b>Is this you?</b><small>Sign in with Discord and ask to claim this name. An organiser approves it.</small></div>` +
         `<button type="button" class="btn sr-discord" disabled title="Works once this is installed">Claim with Discord</button></div>`;
       head.insertAdjacentHTML("afterend", claim + tiles(lg, s));
+      const h3 = head.querySelector("h3"); if (h3 && s && s.pr) { h3.dataset.player = name; paint(h3); }
     }
   }
   function speedrunHooks() {
@@ -239,6 +247,12 @@ function swP20(pr, lvl, px) {
     .who .sw-slot, #latest-hero .sw-slot { display: inline-grid; place-items: center; padding: 0 7px; margin: 0 2px; flex: none; box-sizing: content-box; vertical-align: middle; }
     #podium .sw-slot { display: inline-grid; vertical-align: middle; margin-right: 6px; }
     #standings-table td.who .sw-slot { padding: 0 8px 0 4px; }
+    #standings-table td.who { padding-top: 10px; padding-bottom: 10px; } #standings-table td.who > * { vertical-align: middle; }
+    #standings-table td.who .av { display: inline-grid; width: 40px; height: 40px; border-radius: 8px; font-size: 18px; margin-right: 10px; } #standings-table td.who .av img.flag { width: 18px; right: -5px; bottom: -4px; }
+    #standings-table td.who button { font-size: 17px; } #standings-table td.who .sw-slot { padding: 0 12px 0 4px; }
+    .sr-name { font-weight: 800; } .sr-name[data-spr="hi"] { background: linear-gradient(90deg, var(--c), var(--c2), var(--c)) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: sr-shine 4s linear infinite; }
+    .sr-name[data-spr="m"] { animation: sr-master 3s linear infinite; text-shadow: 0 0 8px var(--c); }
+    @keyframes sr-shine { to { background-position: 200% 0; } } @keyframes sr-master { to { filter: hue-rotate(360deg); } }
     .rk-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 6px; } @media (max-width: 640px) { .rk-tiles { grid-template-columns: 1fr; } }
     .rk-tile { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 10px; background: #0000002a; border: 1px solid #ffffff22; min-width: 0; }
     .rk-tile > div { min-width: 0; flex: 1; } .rk-tile b { display: block; font: 800 16px var(--display, system-ui); } .rk-tile small { display: block; opacity: .8; }
@@ -270,6 +284,21 @@ function swP20(pr, lvl, px) {
     tally = all;
     try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tally: all })); } catch (e) { /* full */ }
   }
+
+  // a stopwatch's speedrun rank, shown when you hover it (or tap it on a phone), like the League badges
+  (() => {
+    const tip = document.createElement("div"); tip.className = "emb-tip"; tip.hidden = true; document.body.appendChild(tip);
+    let timer = null;
+    const show = svg => { const text = svg.getAttribute("aria-label"); if (!text) return;
+      tip.textContent = text; tip.hidden = false; tip.style.setProperty("--c", svg.style.getPropertyValue("--c") || "#ffd84a");
+      const r = svg.getBoundingClientRect(), w = tip.offsetWidth;
+      tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + "px"; tip.style.top = (r.top + scrollY - tip.offsetHeight - 8) + "px"; };
+    const hide = () => { tip.hidden = true; };
+    document.addEventListener("mouseover", e => { const v = e.target.closest && e.target.closest("svg.swb"); if (v) show(v); });
+    document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest("svg.swb")) hide(); });
+    document.addEventListener("touchstart", e => { const v = e.target.closest && e.target.closest("svg.swb"); if (v) { show(v); clearTimeout(timer); timer = setTimeout(hide, 2200); } }, { passive: true });
+    addEventListener("scroll", hide, { passive: true });
+  })();
 
   if (PAGE === "league") {
     leagueHooks();
