@@ -342,8 +342,10 @@ function swP20(pr, lvl, px, label) {
     // standings: every row gets a slot, so names stay lined up
     for (const td of document.querySelectorAll("#standings-table td.who")) { const b = td.querySelector("button[data-player]"), a = td.querySelector(".av");
       if (b && a && !td.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 44, true)); if (b) paint(b); }
-    for (const pn of document.querySelectorAll("#podium .pod-name")) { const b = pn.querySelector("button[data-player]");
-      if (b && !pn.querySelector(".sw-slot")) b.insertAdjacentHTML("beforebegin", slot(b.dataset.player, 30)); if (b) paint(b); }
+    // podium: the stopwatch sits beside the picture, so the name gets the whole width under them (Panoz 2026-12-31)
+    for (const pod of document.querySelectorAll("#podium .pod")) { const b = pod.querySelector(".pod-name button[data-player]"), a = pod.querySelector(":scope > .av");
+      if (b && a && !pod.querySelector(".pod-top")) { const top = document.createElement("div"); top.className = "pod-top"; a.before(top); top.append(a); top.insertAdjacentHTML("afterbegin", slot(b.dataset.player, 40)); }
+      if (b) paint(b); }
     // podium names always fit: a long name gets a smaller size instead of running out of its box (Panoz 2026-12-31)
     requestAnimationFrame(() => { for (const b of document.querySelectorAll("#podium .pod-name button")) {
       b.style.fontSize = ""; let fs = parseFloat(getComputedStyle(b).fontSize), pod = b.closest(".pod"); if (!pod) continue;
@@ -408,7 +410,7 @@ function swP20(pr, lvl, px, label) {
 .swb .sw-crown{animation:sw-twinkle 2s ease-in-out infinite}
 
     .who .sw-slot, #latest-hero .sw-slot { display: inline-grid; place-items: center; padding: 0 7px; margin: 0 2px; flex: none; box-sizing: content-box; vertical-align: middle; }
-    #podium .sw-slot { display: inline-grid; vertical-align: middle; margin-right: 6px; }
+    #podium .sw-slot { display: inline-grid; vertical-align: middle; } #podium .pod-top { display: flex; align-items: center; justify-content: center; gap: 10px; } #podium .pod-top > .av { width: 60px; height: 60px; font-size: 26px; border-radius: 10px; } @media (max-width: 640px) { #podium .pod-top > .av { width: 44px; height: 44px; font-size: 20px; } #podium .pod-top { gap: 4px; } } #podium .pod-name { justify-content: center; }
     #standings-table td.who .sw-slot { padding: 0 8px 0 4px; }
     #standings-table td.who { padding-top: 10px; padding-bottom: 10px; } #standings-table td.who > * { vertical-align: middle; }
     #standings-table td.who .av { display: inline-grid; width: 40px; height: 40px; border-radius: 8px; font-size: 18px; margin-right: 10px; } #standings-table td.who .av img.flag { width: 18px; right: -5px; bottom: -4px; }
