@@ -606,7 +606,7 @@ svg.emb { cursor: help; }
 #podium:empty { display: none; }
 #podium .pod { display: grid; justify-items: center; gap: 6px; width: 170px; text-align: center; }
 #podium .pod > .av { width: 60px; height: 60px; font-size: 26px; border-radius: 10px; }
-#podium .pod-name { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+#podium .pod-name { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; } #podium .pod-name .sw-slot, #podium .pod-name .crewbadge { flex: none; } #podium .pod-name button { text-overflow: clip; }
 #podium .pod-name button { all: unset; cursor: pointer; font-weight: 900; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #podium .pod-meta { color: var(--dim); font-weight: 800; font-size: 13px; }
 #podium .pod-step { width: 100%; border-radius: 6px 6px 0 0; display: grid; place-items: center; font: 900 40px var(--display); color: #141414; }

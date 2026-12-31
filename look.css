@@ -95,7 +95,7 @@ body[data-look="mm3"] .brand b { font: italic 900 clamp(28px, 5vw, 44px)/1 "Barl
 body[data-look="mm3"] nav a { font: 800 15px "Barlow Condensed", sans-serif; letter-spacing: .08em; color: #f3dca0; }
 body[data-look="mm3"] section { --panel: rgba(14,12,40,.9); --panel2: rgba(90,70,170,.3); --line: #e9b949; --fg: #fff; --dim: #c9c2ee; --yellow: #ffd76a;
   background: rgba(14,12,40,.9) radial-gradient(circle at 90% 0, rgba(233,185,73,.12), transparent 40%); border: 2px solid #e9b949; box-shadow: 0 0 18px rgba(233,185,73,.25); border-radius: 6px; clip-path: none; }
-body[data-look="mm3"] .sec-head h2 { font: italic 900 clamp(28px, 4vw, 38px)/1 "Barlow Condensed", sans-serif; background: linear-gradient(180deg, #fff, #c9cbe8); -webkit-background-clip: text; background-clip: text; color: transparent; text-transform: uppercase; transform: none; -webkit-text-stroke: 0; }
+body[data-look="mm3"] .sec-head h2 { font: italic 900 clamp(28px, 4vw, 38px)/1 "Barlow Condensed", sans-serif; color: #fff; background: none; -webkit-text-stroke: 1.5px #000; text-shadow: 2px 2px 0 #000, 0 0 10px rgba(233,185,73,.35); text-transform: uppercase; transform: none; } /* white with a black outline, like the other games (Panoz 2026-12-31) */
 body[data-look="mm3"] .seg button[aria-pressed="true"], body[data-look="mm3"] .tabs button[aria-selected="true"] { background: linear-gradient(180deg, #ffd76a, #c98a10); color: #1a1440; }
 body[data-look="mm3"] .btn { background: transparent; color: #ffd76a; border: 2px solid #e9b949; }
 body[data-look="mm3"] #latest-hero { background: linear-gradient(160deg, #2b2370, #120e36); border-color: #e9b949; }
