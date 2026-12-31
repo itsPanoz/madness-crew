@@ -63,6 +63,15 @@ tr.crew td.who { color: var(--yellow); }
 .cuph { width: 66px; text-align: center !important; } .cupc { width: 66px; text-align: center !important; white-space: nowrap; }
 .cupc .cup { margin-right: 5px; } .cupc b { font-size: 16px; } .cupc.zero b { opacity: .3; } .cupc.zero .cup { opacity: .45; }
 .cuph.c4, .cupc.c4 b { color: #5dff9e; }
+/* trophy columns (Panoz 2026-12-31, option C): numbers and headings in their trophy's colour; trophy and number pulse a glow together */
+.cuph.c1, .cupc.c1 { --g: #ffd21a; } .cuph.c2, .cupc.c2 { --g: #e6ecf5; } .cuph.c3, .cupc.c3 { --g: #e08a4a; } .cuph.c4, .cupc.c4 { --g: #3dff8a; }
+.cuph.c1, .cupc.c1 b { color: #ffd21a; } .cuph.c2, .cupc.c2 b { color: #e6ecf5; } .cuph.c3, .cupc.c3 b { color: #e08a4a; }
+.cupc:not(.zero) .cup { animation: cupGlow 2.4s ease-in-out infinite; }
+.cupc:not(.zero) b { animation: cupNum 2.4s ease-in-out infinite; }
+.cupc.c2 > * { animation-delay: .3s !important; } .cupc.c3 > * { animation-delay: .6s !important; } .cupc.c4 > * { animation-delay: .9s !important; }
+@keyframes cupGlow { 0%, 100% { filter: drop-shadow(0 0 1px var(--g)); } 50% { filter: drop-shadow(0 0 6px var(--g)) drop-shadow(0 0 2px var(--g)); } }
+@keyframes cupNum { 0%, 100% { text-shadow: 0 0 0 transparent; } 50% { text-shadow: 0 0 8px var(--g); } }
+@media (prefers-reduced-motion: reduce) { .cupc .cup, .cupc b { animation: none !important; } }
 .cups { display: flex; gap: 10px; align-items: center; }
 .cups span { display: inline-flex; gap: 3px; align-items: center; min-width: 34px; }
 .rank { font: 600 18px var(--display); color: var(--dim); width: 28px; }
