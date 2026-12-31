@@ -307,8 +307,8 @@ function swP20(pr, lvl, px, label) {
     const foot = document.querySelector("main .foot"); if (!foot) return;
     const R = CORE_.levelRules(SRC);
     const lv = [1, 11, 21, 31, 41, 51].map(l => `<div class="embrow">${swP20(0, l, 40, `Levels ${l}–${l + 9}`)}<span>Levels ${l}–${l + 9}</span></div>`).join("");
-    const pres = [...Array(20).keys()].map(i => i + 1).map(i => `<div class="embrow sr-prow">${swP20(i, 60, 40, `Prestige ${i} · ${SR_P20[i][0]}`)}<span><b style="color:${SR_P20[i][1]}">P${i} ${SR_P20[i][0]}</b>${ADDS[i] ? `<small>${ADDS[i]}</small>` : ""}</span></div>`).join("") +
-      `<div class="embrow sr-prow">${swP20(21, 60, 40, "Master")}<span><b class="sr-name" data-spr="m" style="--c:#ff4d5e">Master</b><small>+ gold crown, every colour</small></span></div>`;
+    const pres = [...Array(20).keys()].map(i => i + 1).map(i => `<div class="embrow sr-prow">${swP20(i, i, 40, `Prestige ${i} · ${SR_P20[i][0]}`)}<span><b style="color:${SR_P20[i][1]}">P${i} ${SR_P20[i][0]}</b>${ADDS[i] ? `<small>${ADDS[i]}</small>` : ""}</span></div>`).join("") +
+      `<div class="embrow sr-prow">${swP20(21, "M", 40, "Master")}<span><b class="sr-name" data-spr="m" style="--c:#ff4d5e">Master</b><small>+ gold crown, every colour</small></span></div>`;
     foot.insertAdjacentHTML("beforebegin", `<section id="sr-ranks"><div class="sec-head"><h2>Speedrun levels &amp; prestige</h2><p class="sub">How speedrun XP works, and every speedrun stopwatch. The League has its own levels and badges.</p></div><div class="ranks">` +
       `<div class="card sr-guidecard"><h3 class="h3">How speedrun XP works</h3>` +
       `<ol class="sr-steps"><li><b>Where it comes from.</b> Every verified run on speedrun.com in <b>MM1, MM2, MTM1 and MTM2</b> earns speedrun XP. All four games add up to one speedrun rank, and the same stopwatch shows on every game's tab.</li>` +
