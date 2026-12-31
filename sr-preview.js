@@ -97,6 +97,16 @@ function swP20(pr, lvl, px) {
   const srBlock = (s, px) => `<div class="sr-rank"><span class="sr-big">${swP20(s.pr, s.lvl, px)}</span><div><b>${srLabel(s)}</b>` +
     `<small>${s.xp.toLocaleString()} speedrun XP · ${s.o.runs} runs · ${s.o.pbs} PBs · ${s.o.top3b} top 3s · ${s.o.wrsb} WRs</small>` +
     `<span class="sr-bar"><i style="width:${pct(s)}%;background:${srColour(s)}"></i></span></div></div>`;
+  // profile option B (Panoz 2026-12-30): two matching tiles, League on the left, Speedruns on the right
+  const srShort = s => s.master ? `Master ${s.mlv}` : s.pr ? `P${s.pr} ${SR_P20[s.pr][0]} · Lv ${s.lvl}` : `Level ${s.lvl}`;
+  const tiles = (lg, s) => `<div class="rk-tiles">` +
+    `<div class="rk-tile">${lg ? `${lg.html}<div><span class="rk-lab">League</span><b>${esc_(lg.label)}</b><small>${lg.xp.toLocaleString()} XP</small></div>`
+      : `<div><span class="rk-lab">League</span><b>Not in the League yet</b><small>Race in the League to get a League rank</small></div>`}</div>` +
+    `<div class="rk-tile">${s ? `${swP20(s.pr, s.lvl, 44)}<div><span class="rk-lab">Speedruns</span><b>${srShort(s)}</b><small>${s.xp.toLocaleString()} XP · ${s.o.wrsb} WR${s.o.wrsb === 1 ? "" : "s"}</small>` +
+      `<span class="sr-bar"><i style="width:${pct(s)}%;background:${srColour(s)}"></i></span></div>`
+      : `<div><span class="rk-lab">Speedruns</span><b>No speedrun rank yet</b><small>Verified runs on speedrun.com give a speedrun rank</small></div>`}</div></div>`;
+  const lgTile = p => { const lv = p.lv; return { html: emblem(lv, 44), xp: lv.xp, claimed: !!p.user_id,
+    label: lv.master ? CORE.MASTER.name : lv.prestige ? `P${lv.prestige} ${lv.rank.name} · Lv ${lv.level}` : `${lv.title} · Level ${lv.level}` }; };
   const SRN = new Map(); // speedrun.com name (lower case) -> speedrun rank
   let others = [];
 
@@ -117,8 +127,7 @@ function swP20(pr, lvl, px) {
     const out = {};
     for (const p of L.P.values()) {
       if (p.hidden || !p.lv) continue;
-      const lv = p.lv, label = lv.master ? `${CORE.MASTER.name} · League` : lv.prestige ? `P${lv.prestige} ${lv.rank.name} · Lv ${lv.level} · League` : `Level ${lv.level} · League`;
-      const v = { name: p.name, label, html: emblem(lv, 52) };
+      const v = Object.assign({ name: p.name }, lgTile(p));
       out[same(p.name)] = v; if (p.src_name) out[same(p.src_name)] = v;
     }
     try { localStorage.setItem(LGCACHE, JSON.stringify(out)); } catch (e) { /* full */ }
@@ -127,8 +136,8 @@ function swP20(pr, lvl, px) {
     const profBase = renderProfile;
     renderProfile = function () {
       profBase.apply(this, arguments);
-      const p = openP && L.P.get(openP), s = p && forDriver(p), head = document.querySelector("#profile .me-head h3");
-      if (s && head) head.insertAdjacentHTML("afterend", srBlock(s, 52));
+      const p = openP && L.P.get(openP), head = document.querySelector("#profile .me-head");
+      if (p && head && p.lv && SRN.size) head.insertAdjacentHTML("afterend", tiles(lgTile(p), forDriver(p)));
     };
   }
 
@@ -157,8 +166,11 @@ function swP20(pr, lvl, px) {
   // ---------------------------------------------------------------- Speedruns page: stopwatches only, both on the driver card
   function drawNote() {
     let n = document.getElementById("sr-note");
-    if (!n) { n = document.createElement("p"); n.id = "sr-note"; n.className = "sub"; const sec = document.getElementById("standings"); if (sec) sec.prepend(n); }
-    n.textContent = tally ? "Speedrun ranks preview: only you see this." : (status || "Reading runs from speedrun.com…") + " (speedrun ranks preview, a minute the first time)";
+    if (!n) { n = document.createElement("div"); n.id = "sr-note"; const sec = document.getElementById("standings"); if (sec) sec.prepend(n); }
+    n.innerHTML = `<p class="sub">${tally ? "Speedrun ranks preview: only you see this." : esc_(status || "Reading runs from speedrun.com…") + " (speedrun ranks preview, a minute the first time)"}</p>` +
+      // claiming option A: the same "link your name" box as the League's
+      `<div class="card sr-link"><h3 class="h3">Link your speedrun.com name</h3><p class="sub">Sign in with Discord and pick your speedrun.com name, so your runs, your speedrun rank and your League driver are one account. An organiser approves it first.</p>` +
+      `<div class="row"><button type="button" class="btn sr-discord" disabled title="Works once this is installed">Sign in with Discord</button></div></div>`;
   }
   const slot = (name, px, keep) => { const s = SRN.get(same(name));
     return s ? `<span class="sw-slot" title="${esc_(srLabel(s))}">${swP20(s.pr, s.lvl, px)}</span>` : keep ? `<span class="sw-slot" style="width:${px}px" aria-hidden="true"></span>` : ""; };
@@ -172,13 +184,13 @@ function swP20(pr, lvl, px) {
     for (const pd of document.querySelectorAll("#latest-hero .pd")) { const b = pd.querySelector("button[data-player]"), a = pd.querySelector(".av");
       if (b && a && !pd.querySelector(".sw-slot")) a.insertAdjacentHTML("beforebegin", slot(b.dataset.player.split(" & ")[0], 40)); }
     const pick = document.getElementById("pick"), head = document.querySelector("#card .card-head");
-    if (pick && head && !document.querySelector("#card .sr-both")) {
+    if (pick && head && !document.querySelector("#card .rk-tiles")) {
       const name = pick.value, s = SRN.get(same(name));
       let lg = null; try { lg = (JSON.parse(localStorage.getItem(LGCACHE) || "{}"))[same(name)]; } catch (e) { /* none */ }
-      head.insertAdjacentHTML("afterend", `<div class="sr-both">` +
-        (s ? `<div class="sr-tile">${srBlock(s, 52)}</div>` : "") +
-        `<div class="sr-tile">${lg ? `<div class="sr-rank"><span class="sr-big lg">${lg.html}</span><div><b>${esc_(lg.label)}</b><small>Multiplayer League rank</small></div></div>`
-          : `<div class="sr-rank"><div><b>Not in the League yet</b><small>${localStorage.getItem(LGCACHE) ? "Races in the League give a League badge here." : "Open the League page once to see League badges here."}</small></div></div>`}</div></div>`);
+      // claiming option B: the button on the runner's own card (works once installed)
+      const claim = lg && lg.claimed ? "" : `<div class="claimrow"><span class="sr-tag">Not claimed yet</span><div><b>Is this you?</b><small>Sign in with Discord and ask to claim this name. An organiser approves it.</small></div>` +
+        `<button type="button" class="btn sr-discord" disabled title="Works once this is installed">Claim with Discord</button></div>`;
+      head.insertAdjacentHTML("afterend", claim + tiles(lg, s));
     }
   }
   function speedrunHooks() {
@@ -221,7 +233,13 @@ function swP20(pr, lvl, px) {
     .who .sw-slot, #latest-hero .sw-slot { display: inline-grid; place-items: center; padding: 0 7px; margin: 0 2px; flex: none; box-sizing: content-box; vertical-align: middle; }
     #podium .sw-slot { display: inline-grid; vertical-align: middle; margin-right: 6px; }
     #standings-table td.who .sw-slot { padding: 0 8px 0 4px; }
-    .sr-both { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; } .sr-tile { flex: 1 1 260px; background: #ffffff08; border: 1px solid #ffffff18; border-radius: 10px; padding: 8px 14px; }
+    .rk-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 6px; } @media (max-width: 640px) { .rk-tiles { grid-template-columns: 1fr; } }
+    .rk-tile { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 10px; background: #0000002a; border: 1px solid #ffffff22; min-width: 0; }
+    .rk-tile > div { min-width: 0; flex: 1; } .rk-tile b { display: block; font: 800 16px var(--display, system-ui); } .rk-tile small { display: block; opacity: .8; }
+    .rk-lab { display: block; font: 800 11px var(--display, system-ui); letter-spacing: .08em; text-transform: uppercase; opacity: .75; } .rk-tile .sr-bar { width: 100%; }
+    .rk-tile .emb, .rk-tile .swb { flex: none; padding: 0 4px; }
+    .claimrow { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #5865f222; border: 1px solid #5865f288; }
+    .claimrow small { display: block; opacity: .8; } .claimrow .sr-tag, .claimrow .btn { white-space: nowrap; flex: none; } .claimrow .btn { margin-left: auto; } .sr-link { margin: 0 0 16px; } .sr-link .sub { margin: 4px 0 10px; }
     .sr-tile .sr-rank { margin: 4px 0; } .sr-big.lg { padding: 0 6px; } #sr-note { margin: 0 0 8px; }
     .sr-rank { display: flex; align-items: center; gap: 16px; margin: 8px 0 4px; } .sr-big { padding: 6px 12px 0; flex: none; }
     .sr-rank b { font: 800 17px var(--display); } .sr-rank small { display: block; color: var(--dim); }
