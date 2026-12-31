@@ -100,3 +100,16 @@ body[data-look="mm3"] .seg button[aria-pressed="true"], body[data-look="mm3"] .t
 body[data-look="mm3"] .btn { background: transparent; color: #ffd76a; border: 2px solid #e9b949; }
 body[data-look="mm3"] #latest-hero { background: linear-gradient(160deg, #2b2370, #120e36); border-color: #e9b949; }
 body[data-look="mm3"] #city-sign { background: #1f3d8a; color: #fff; outline-color: #e9b949; }
+
+/* ===== MCM2: the logo's colours, royal blue with lime-yellow titles and orange like the 2 (Panoz 2026-12-31, option A) ===== */
+body[data-look="mcm2"] { background: radial-gradient(ellipse at 50% -10%, #2d6cff 0, #0b2a8a 45%, #06123d 100%) fixed; }
+body[data-look="mcm2"] .site-head { background: linear-gradient(180deg, #1d55d8, #0a2470); border-bottom: 3px solid #ff6a1a; padding-bottom: 10px; }
+body[data-look="mcm2"] .brand b { font: italic 900 clamp(28px, 5vw, 44px)/1 "Barlow Condensed", sans-serif; background: linear-gradient(180deg, #ffffff 0, #d9ff6a 45%, #ffe23a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 1.5px #06123d; }
+body[data-look="mcm2"] nav a { font: 800 15px "Barlow Condensed", sans-serif; letter-spacing: .08em; color: #fff; }
+body[data-look="mcm2"] section { --panel: rgba(6,18,61,.9); --panel2: rgba(45,108,255,.25); --line: #5f93ff; --fg: #fff; --dim: #bcd0ff; --yellow: #ffe23a;
+  background: rgba(6,18,61,.9); border: 2px solid #5f93ff; box-shadow: 0 0 0 3px #000; border-radius: 6px; clip-path: none; }
+body[data-look="mcm2"] .sec-head h2 { font: italic 900 clamp(28px, 4vw, 38px)/1 "Barlow Condensed", sans-serif; color: #e8ff70; background: none; -webkit-text-stroke: 1.5px #000; text-shadow: 3px 3px 0 #0b2a8a; text-transform: uppercase; transform: none; }
+body[data-look="mcm2"] .seg button[aria-pressed="true"], body[data-look="mcm2"] .tabs button[aria-selected="true"] { background: linear-gradient(180deg, #ff8a3a, #e0420a); color: #fff; text-shadow: 1px 1px 0 #6a1a00; }
+body[data-look="mcm2"] .btn { background: linear-gradient(180deg, #e8ff70, #ffd21a); color: #000; border: 2px solid #000; }
+body[data-look="mcm2"] #latest-hero { background: linear-gradient(160deg, #1d55d8, #0a2470); border-color: #ff6a1a; }
+body[data-look="mcm2"] #city-sign { background: #ff6a1a; color: #fff; outline-color: #fff; }

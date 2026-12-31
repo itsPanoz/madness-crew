@@ -5,8 +5,8 @@
 // Option A: the League pages show only League badges, the Speedruns page shows only stopwatches, and the driver card on both shows both.
 (() => {
   const API = "https://www.speedrun.com/api/v1";
-  const GAMES_SR = [["mm1", "9d33e0dl", "MM1"], ["mm2", "o1yq5vdq", "MM2"], ["mm3", "46we776r", "MM3"], ["mtm1", "m1zjmz36", "MTM1"], ["mtm2", "46wn0l6r", "MTM2"]];
-  const CACHE = "madness-sr-xp-v4"; // v4: MM3 added, so every browser reads the runs again once
+  const GAMES_SR = [["mm1", "9d33e0dl", "MM1"], ["mm2", "o1yq5vdq", "MM2"], ["mm3", "46we776r", "MM3"], ["mtm1", "m1zjmz36", "MTM1"], ["mtm2", "46wn0l6r", "MTM2"], ["mcm2", "m1mxk9x6", "MCM2"]];
+  const CACHE = "madness-sr-xp-v6"; // v6: MCM2 added, and each game kept on its own, so every browser reads the runs again once
   // XP for the place a new PB got on the day it was set (Panoz 2026-12-31, chart B), on top of +50 a run and +100 a PB
   const PLACE_XP = [500, 450, 400, 250, 150, 100, 80, 60, 40, 20];
   let tally = null;
@@ -51,7 +51,7 @@
         let place = 1, beaten = 0; for (const [who, t] of best) if (who !== k) { if (t < r.t) place++; else if (t > r.t) beaten++; }
         best.set(k, r.t);
         o.pbs++;
-        if (place === 1) o.wrs++; else if (place <= 3) o.top3++;
+        if (place === 1) o.wrs++; else if (place <= 3) o.top3++; else o.p4 = (o.p4 || 0) + 1;
         o.placeXp += PLACE_XP[place - 1] || 0; // the place chart (B)
         if (beaten > 0) { if (place === 1) o.wrsb++; else if (place <= 3) o.top3b++; } // a WR / top 3 that beat someone's time
       }
@@ -295,7 +295,7 @@ function swP20(pr, lvl, px, label) {
       }
     }
     // a pointer to the explanation, right where people look at the stopwatches (Panoz 2026-12-31)
-    const pointer = `<a class="sr-pointer" href="#sr-ranks">⏱ The stopwatch next to each runner is their speedrun rank, from all five games. <b>How speedrun XP works →</b></a>`;
+    const pointer = `<a class="sr-pointer" href="#sr-ranks">⏱ The stopwatch next to each runner is their speedrun rank, from all six games. <b>How speedrun XP works →</b></a>`;
     n.innerHTML = pointer + (tally ? "" : `<p class="sub">${esc_(status || "Reading runs from speedrun.com for the speedrun ranks…")} (a minute the first time)</p>`) +
       (SB.msg ? `<p class="sr-msg">${esc_(SB.msg)}</p>` : "") + box;
     drawHow();
@@ -311,7 +311,7 @@ function swP20(pr, lvl, px, label) {
       `<div class="embrow sr-prow">${swP20(21, "M", 40, "Master")}<span><b class="sr-name" data-spr="m" style="--c:#ff4d5e">Master</b><small>+ gold crown, every colour</small></span></div>`;
     foot.insertAdjacentHTML("beforebegin", `<section id="sr-ranks"><div class="sec-head"><h2>Speedrun levels &amp; prestige</h2><p class="sub">How speedrun XP works, and every speedrun stopwatch. The League has its own levels and badges.</p></div><div class="ranks">` +
       `<div class="card sr-guidecard"><h3 class="h3">How speedrun XP works</h3>` +
-      `<ol class="sr-steps"><li><b>Where it comes from.</b> Every verified run on speedrun.com in <b>MM1, MM2, MM3, MTM1 and MTM2</b> earns speedrun XP. All five games add up to one speedrun rank, and the same stopwatch shows on every game's tab.</li>` +
+      `<ol class="sr-steps"><li><b>Where it comes from.</b> Every verified run on speedrun.com in <b>MM1, MM2, MM3, MTM1, MTM2 and MCM2</b> earns speedrun XP. All six games add up to one speedrun rank, and the same stopwatch shows on every game's tab.</li>` +
       `<li><b>Every run: +50.</b> Even a run that's slower than your best still gets the 50.</li>` +
       `<li><b>A new personal best: +100,</b> plus a bonus for the place it got on its board (one race or track, in one category, like Pro or Amateur) on the day you set it:</li></ol>` +
       `<table class="sr-xpt"><thead><tr><th>Place</th><th>Bonus</th><th>A new PB in total</th></tr></thead><tbody>${PLACE_XP.map((x, i) => `<tr><td>${i === 0 ? "1st (WR)" : ord_(i + 1)}</td><td>+${x}</td><td><b>${150 + x}</b></td></tr>`).join("")}<tr><td>11th and below</td><td>+0</td><td><b>150</b></td></tr></tbody></table>` +
@@ -367,9 +367,22 @@ function swP20(pr, lvl, px, label) {
           : `<div class="claimrow"><span class="sr-tag">Not claimed yet</span><div><b>Is this you?</b><small>${SB.user ? "Ask to claim this name. An organiser approves it." : "Sign in with Discord and ask to claim this name. An organiser approves it."}</small></div>` +
             `<button type="button" class="btn sr-discord" data-sr-claim="${esc_(name)}">${SB.user ? "Claim this name" : "Claim with Discord"}</button></div>`;
       }
-      head.insertAdjacentHTML("afterend", claimRow + tiles(lg, s, name));
+      head.insertAdjacentHTML("afterend", claimRow + tiles(lg, s, name) + (s ? xpFrom(s) : ""));
       const h3 = head.querySelector("h3"); if (h3 && s && s.pr) { h3.dataset.player = name; paint(h3); }
     }
+  }
+  // where a runner's speedrun XP comes from: one bar split by game, then a row per game (Panoz 2026-12-31, A + B)
+  const GCOL = { mm1: "#ffd21a", mm2: "#3b6bff", mm3: "#b26bff", mtm1: "#ff4040", mtm2: "#3ddc6a", mcm2: "#ff7a1a" };
+  function xpFrom(s) {
+    const g = s.o.g; if (!g) return "";
+    const rows = GAMES_SR.map(([k, , label]) => Object.assign({ k, label }, g[k] || {})).filter(r => r.xp);
+    const tot = rows.reduce((a, r) => a + r.xp, 0) || 1, sum = f => rows.reduce((a, r) => a + (r[f] || 0), 0);
+    const pc = x => Math.round((100 * x) / tot) + "%";
+    return `<div class="xpf"><h4>Where the speedrun XP comes from</h4>` +
+      `<div class="xpf-bar">${rows.map(r => `<i title="${r.label} · ${r.xp.toLocaleString()} XP · ${pc(r.xp)}" style="width:${((100 * r.xp) / tot).toFixed(2)}%;background:${GCOL[r.k]}"></i>`).join("")}</div>` +
+      `<table class="xpf-t"><thead><tr><th>Game</th><th>Runs</th><th>New PBs</th><th>WRs</th><th>2nd–3rd</th><th>4th+</th><th>XP</th><th>Share</th></tr></thead><tbody>` +
+      rows.map(r => `<tr><td><span class="xpf-dot" style="background:${GCOL[r.k]}"></span><img src="img/games/${r.k}.png" alt="${r.label}" title="${r.label}"></td><td>${r.runs}</td><td>${r.pbs}</td><td>${r.wrs}</td><td>${r.top3}</td><td>${r.p4}</td><td><b>${r.xp.toLocaleString()}</b></td><td class="dim">${pc(r.xp)}</td></tr>`).join("") +
+      `</tbody><tfoot><tr><td>Total</td><td>${sum("runs")}</td><td>${sum("pbs")}</td><td>${sum("wrs")}</td><td>${sum("top3")}</td><td>${sum("p4")}</td><td>${tot.toLocaleString()}</td><td></td></tr></tfoot></table></div>`;
   }
   function speedrunHooks() {
     for (const f of ["renderStandings", "renderBanner", "renderCard"]) {
@@ -425,7 +438,7 @@ function swP20(pr, lvl, px, label) {
     .rk-tile .emb, .rk-tile .swb { flex: none; padding: 0 4px; }
     .claimrow { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: #5865f222; border: 1px solid #5865f288; }
     .claimrow small { display: block; opacity: .8; } .claimrow .sr-tag, .claimrow .btn { white-space: nowrap; flex: none; } .claimrow .btn { margin-left: auto; } .sr-link { margin: 0 0 16px; } .sr-link .sub { margin: 4px 0 10px; }
-    .sr-msg { background: #ffffff10; border-left: 3px solid var(--yellow); padding: 8px 12px; border-radius: 6px; } #sr-ranks { margin-top: 28px; } .sr-pcard, .sr-guidecard { grid-column: 1 / -1; } .sr-pointer { display: block; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #ffffff0d; border: 1px solid #ffffff26; color: inherit; text-decoration: none; font-size: 14px; } .sr-pointer b { color: var(--yellow); } .sr-pointer:hover { border-color: var(--yellow); } .sr-steps { margin: 6px 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; } .sr-ex { margin: 4px 0 8px; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; } .sr-guidecard h4 { margin: 12px 0 4px; } .sr-xpt th { text-align: left; font-size: 12px; opacity: .75; padding: 3px 8px; } .sr-xpt { max-width: 420px; margin: 6px 0 6px 20px; } .sr-xpt { border-collapse: collapse; width: 100%; max-width: 320px; font-size: 14px; } .sr-xpt td { padding: 3px 8px; border-bottom: 1px solid #ffffff14; } .sr-xpt td:last-child { text-align: right; color: var(--yellow); } .sr-prow span { display: grid; } .sr-prow small { font: 500 12px var(--body, system-ui); opacity: .75; letter-spacing: 0; } .sr-prow { padding: 8px 0; gap: 14px; } .sr-prow .swb { margin: 0 6px; } .sr-pcard .embs { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 18px; }
+    .sr-msg { background: #ffffff10; border-left: 3px solid var(--yellow); padding: 8px 12px; border-radius: 6px; } #sr-ranks { margin-top: 28px; } .sr-pcard, .sr-guidecard { grid-column: 1 / -1; } .xpf { margin: 6px 0 14px; } .xpf h4 { margin: 0 0 6px; font-size: 14px; } .xpf-bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; border: 2px solid #000; margin: 0 0 8px; } .xpf-bar i { display: block; height: 100%; } .xpf-t { width: 100%; border-collapse: collapse; font-size: 14px; } .xpf-t th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; text-align: right; padding: 4px 6px; } .xpf-t td { text-align: right; padding: 5px 6px; border-top: 1px solid #ffffff14; font-variant-numeric: tabular-nums; } .xpf-t th:first-child, .xpf-t td:first-child { text-align: left; white-space: nowrap; } .xpf-t td img { height: 20px; vertical-align: middle; } .xpf-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; } .xpf-t tfoot td { font-weight: 800; color: var(--yellow); } .xpf-t .dim { opacity: .7; } .sr-pointer { display: block; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #ffffff0d; border: 1px solid #ffffff26; color: inherit; text-decoration: none; font-size: 14px; } .sr-pointer b { color: var(--yellow); } .sr-pointer:hover { border-color: var(--yellow); } .sr-steps { margin: 6px 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; } .sr-ex { margin: 4px 0 8px; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; } .sr-guidecard h4 { margin: 12px 0 4px; } .sr-xpt th { text-align: left; font-size: 12px; opacity: .75; padding: 3px 8px; } .sr-xpt { max-width: 420px; margin: 6px 0 6px 20px; } .sr-xpt { border-collapse: collapse; width: 100%; max-width: 320px; font-size: 14px; } .sr-xpt td { padding: 3px 8px; border-bottom: 1px solid #ffffff14; } .sr-xpt td:last-child { text-align: right; color: var(--yellow); } .sr-prow span { display: grid; } .sr-prow small { font: 500 12px var(--body, system-ui); opacity: .75; letter-spacing: 0; } .sr-prow { padding: 8px 0; gap: 14px; } .sr-prow .swb { margin: 0 6px; } .sr-pcard .embs { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 18px; }
     .sr-orgbox summary { cursor: pointer; } .sr-orgbox .sr-org { margin-top: 10px; } #sr-account { margin-left: auto; } #sr-account a { color: inherit; } .claimrow.wait { background: #ffffff0a; border-color: #ffffff33; }
     .sr-tile .sr-rank { margin: 4px 0; } .sr-big.lg { padding: 0 6px; } #sr-note { margin: 0 0 8px; }
     .sr-rank { display: flex; align-items: center; gap: 16px; margin: 8px 0 4px; } .sr-big { padding: 6px 12px 0; flex: none; }
@@ -444,9 +457,11 @@ function swP20(pr, lvl, px, label) {
   async function loadAll() {
     try { const c = JSON.parse(localStorage.getItem(CACHE) || "null"); if (c && Date.now() - c.at < 6 * 3600e3) { tally = c.tally; return; } } catch (e) { /* no cache */ }
     const all = {};
-    for (const [, id, label] of GAMES_SR) {
+    for (const [key, id, label] of GAMES_SR) {
       const t = replay(await gameRuns(id, label));
-      for (const [k, o] of Object.entries(t)) { const a = all[k] || (all[k] = { name: o.name, runs: 0, pbs: 0, top3: 0, wrs: 0, top3b: 0, wrsb: 0, placeXp: 0 }); for (const f of ["placeXp", "runs", "pbs", "top3", "wrs", "top3b", "wrsb"]) a[f] += o[f]; }
+      for (const [k, o] of Object.entries(t)) { const a = all[k] || (all[k] = { name: o.name, runs: 0, pbs: 0, top3: 0, wrs: 0, top3b: 0, wrsb: 0, placeXp: 0, g: {} }); for (const f of ["placeXp", "runs", "pbs", "top3", "wrs", "top3b", "wrsb"]) a[f] += o[f];
+        // each game on its own too, for "Where the XP comes from" on the player card
+        a.g[key] = { runs: o.runs, pbs: o.pbs, wrs: o.wrs, top3: o.top3, p4: o.p4 || 0, xp: o.runs * 50 + o.pbs * 100 + o.placeXp }; }
     }
     tally = all;
     try { localStorage.setItem(CACHE, JSON.stringify({ at: Date.now(), tally: all })); } catch (e) { /* full */ }
