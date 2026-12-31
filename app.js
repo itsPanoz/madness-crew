@@ -246,12 +246,12 @@ function renderPodium(rows) {
 function renderStandings() {
   const rows = crewOnly ? table.filter(s => isCrew(s.name)) : table;
   renderPodium(rows);
-  let h = `<thead><tr><th>#</th><th>Runner</th><th class="num">Points</th><th>Trophies</th><th class="num">Boards</th></tr></thead><tbody>`;
-  if (!rows.length) h += `<tr><td colspan="5" class="loading">${crewOnly ? "Nobody from the crew list is on a board yet. Add names in crew.js." : "No runs."}</td></tr>`;
+  let h = `<thead><tr><th>#</th><th>Runner</th><th class="num">Points</th>${[1, 2, 3, 4].map(p => `<th class="num cuph c${p}">${ord(p)}</th>`).join("")}<th class="num">Boards</th></tr></thead><tbody>`;
+  if (!rows.length) h += `<tr><td colspan="8" class="loading">${crewOnly ? "Nobody from the crew list is on a board yet. Add names in crew.js." : "No runs."}</td></tr>`;
   for (const s of rows) {
     h += `<tr class="${isCrew(s.name) ? "crew" : ""}"><td class="rank">${table.indexOf(s) + 1}</td>` +
       `<td class="who">${av(s.name)}${nameBtn(s.name)}${crewTag(s.name)}</td><td class="num pts">${s.pts}</td>` +
-      `<td><div class="cups">${[1, 2, 3, 4].map(p => `<span>${cup(p)}${s.cups[p]}</span>`).join("")}</div></td><td class="num">${s.boards}</td></tr>`;
+      [1, 2, 3, 4].map(p => `<td class="num cupc c${p}${s.cups[p] ? "" : " zero"}">${p === 4 && gameKey !== "mm1" ? "" : cup(p)}<b>${s.cups[p]}</b></td>`).join("") + `<td class="num">${s.boards}</td></tr>`;
   }
   $("standings-table").innerHTML = h + "</tbody>";
   $("show-all").setAttribute("aria-pressed", String(!crewOnly));

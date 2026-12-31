@@ -59,6 +59,10 @@ tr.crew td.who { color: var(--yellow); }
 .av img.flag { position: absolute; right: -4px; bottom: -3px; width: 14px; height: auto; border: 1px solid #000; }
 .cup { height: 18px; width: auto; image-rendering: pixelated; vertical-align: -4px; }
 .cup.src { image-rendering: auto; height: 17px; } .cup4 { font-weight: 700; }
+/* standings: a column for each place, 4th shaded green (Panoz 2026-12-31, option A) */
+.cuph { width: 66px; text-align: center !important; } .cupc { width: 66px; text-align: center !important; white-space: nowrap; }
+.cupc .cup { margin-right: 5px; } .cupc b { font-size: 16px; } .cupc.zero b { opacity: .3; } .cupc.zero .cup { opacity: .45; }
+.cuph.c4, .cupc.c4 { background: #1fbf6a22; border-left: 1px solid #1fbf6a66; border-right: 1px solid #1fbf6a66; } .cuph.c4, .cupc.c4 b { color: #5dff9e; }
 .cups { display: flex; gap: 10px; align-items: center; }
 .cups span { display: inline-flex; gap: 3px; align-items: center; min-width: 34px; }
 .rank { font: 600 18px var(--display); color: var(--dim); width: 28px; }
