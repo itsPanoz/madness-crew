@@ -94,7 +94,8 @@ function swP20(pr, lvl, px, label) {
   const xpOf = o => o.runs * 50 + o.pbs * 100 + (o.placeXp || 0);
   const SRC = Object.assign({}, CFG_, { prestigeXp: 15000, maxPrestige: 20, masterStep: 5000 });
   const srLv = xp => { const lv = CORE_.levelFor(xp, 0, SRC); return { pr: lv.master ? 21 : lv.prestige, lvl: lv.level, master: lv.master, mlv: lv.masterLevel, into: lv.into, need: lv.need, xp }; };
-  const srLabel = s => s.master ? `Speedrun Master ${s.mlv}` : s.pr ? `Speedrun P${s.pr} ${SR_P20[s.pr][0]} · Lv ${s.lvl}` : `Speedrun level ${s.lvl}`;
+  // worded like the League badges' hover (Panoz 2026-12-31): "Prestige 4 · Route Master · Level 28"
+  const srLabel = s => s.master ? `Master ${s.mlv}` : s.pr ? `Prestige ${s.pr} · ${SR_P20[s.pr][0]} · Level ${s.lvl}` : `Level ${s.lvl}`;
   const srColour = s => s.pr ? SR_P20[s.pr][1] : "#ff8a1a";
   const pct = s => s.need ? Math.round((s.into / s.need) * 100) : 100;
   const srBlock = (s, px) => `<div class="sr-rank"><span class="sr-big">${swP20(s.pr, s.lvl, px)}</span><div><b>${srLabel(s)}</b>` +
@@ -306,7 +307,7 @@ function swP20(pr, lvl, px, label) {
     const foot = document.querySelector("main .foot"); if (!foot) return;
     const R = CORE_.levelRules(SRC);
     const lv = [1, 11, 21, 31, 41, 51].map(l => `<div class="embrow">${swP20(0, l, 40, `Levels ${l}–${l + 9}`)}<span>Levels ${l}–${l + 9}</span></div>`).join("");
-    const pres = [...Array(20).keys()].map(i => i + 1).map(i => `<div class="embrow sr-prow">${swP20(i, 60, 40, `P${i} ${SR_P20[i][0]}`)}<span><b style="color:${SR_P20[i][1]}">P${i} ${SR_P20[i][0]}</b>${ADDS[i] ? `<small>${ADDS[i]}</small>` : ""}</span></div>`).join("") +
+    const pres = [...Array(20).keys()].map(i => i + 1).map(i => `<div class="embrow sr-prow">${swP20(i, 60, 40, `Prestige ${i} · ${SR_P20[i][0]}`)}<span><b style="color:${SR_P20[i][1]}">P${i} ${SR_P20[i][0]}</b>${ADDS[i] ? `<small>${ADDS[i]}</small>` : ""}</span></div>`).join("") +
       `<div class="embrow sr-prow">${swP20(21, 60, 40, "Master")}<span><b class="sr-name" data-spr="m" style="--c:#ff4d5e">Master</b><small>+ gold crown, every colour</small></span></div>`;
     foot.insertAdjacentHTML("beforebegin", `<section id="sr-ranks"><div class="sec-head"><h2>Speedrun levels &amp; prestige</h2><p class="sub">How speedrun XP works, and every speedrun stopwatch. The League has its own levels and badges.</p></div><div class="ranks">` +
       `<div class="card sr-guidecard"><h3 class="h3">How speedrun XP works</h3>` +
